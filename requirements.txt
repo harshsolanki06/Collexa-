@@ -1,0 +1,16 @@
+fastapi==0.104.1
+uvicorn[standard]==0.24.0
+sqlalchemy==2.0.48
+aiosqlite==0.19.0
+python-dotenv==1.0.0
+pydantic==2.12.5
+httpx==0.25.2
+python-multipart==0.0.6
+requests==2.31.0
+# ── Retell AI SDK ─────────────────────────────────────────────────────────────
+retell-sdk
+# ── Sarvam AI STT (used for /simulate-call endpoint) ─────────────────────────
+sarvamai
+# ── Microphone capture (for live STT testing only) ───────────────────────────
+sounddevice
+scipy

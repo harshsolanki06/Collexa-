@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Voice Agent — Desktop Test</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            color: #e0e0e0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 520px;
+            padding: 20px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.06);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            padding: 40px;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+        }
+
+        .logo {
+            font-size: 14px;
+            font-weight: 500;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.4);
+            margin-bottom: 8px;
+        }
+
+        h1 {
+            font-size: 24px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #667eea, #764ba2, #f093fb);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.5);
+            margin-bottom: 32px;
+        }
+
+        /* Call Button */
+        .call-btn {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            font-size: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 24px;
+            transition: all 0.3s ease;
+            position: relative;
+            z-index: 1;
+        }
+
+        .call-btn.idle {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            box-shadow: 0 8px 30px rgba(102, 126, 234, 0.4);
+        }
+
+        .call-btn.idle:hover {
+            transform: scale(1.08);
+            box-shadow: 0 12px 40px rgba(102, 126, 234, 0.6);
+        }
+
+        .call-btn.connecting {
+            background: linear-gradient(135deg, #f6d365, #fda085);
+            box-shadow: 0 8px 30px rgba(253, 160, 133, 0.4);
+            animation: pulse 1.5s infinite;
+        }
+
+        .call-btn.active {
+            background: linear-gradient(135deg, #f5576c, #ff6a88);
+            box-shadow: 0 8px 30px rgba(245, 87, 108, 0.5);
+        }
+
+        .call-btn.active:hover {
+            transform: scale(1.08);
+            box-shadow: 0 12px 40px rgba(245, 87, 108, 0.7);
+        }
+
+        .call-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.06); }
+        }
+
+        /* Ripple animation when active */
+        .ripple-ring {
+            position: absolute;
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            border: 2px solid rgba(245, 87, 108, 0.4);
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            display: none;
+        }
+
+        .active-call .ripple-ring {
+            display: block;
+            animation: ripple 2s infinite;
+        }
+
+        @keyframes ripple {
+            0% { width: 120px; height: 120px; opacity: 1; }
+            100% { width: 200px; height: 200px; opacity: 0; }
+        }
+
+        .btn-wrapper {
+            position: relative;
+            width: 120px;
+            height: 120px;
+            margin: 0 auto 24px;
+        }
+
+        .status-text {
+            font-size: 15px;
+            font-weight: 500;
+            margin-bottom: 6px;
+            min-height: 22px;
+        }
+
+        .status-text.connected { color: #4ade80; }
+        .status-text.connecting { color: #fbbf24; }
+        .status-text.error { color: #f87171; }
+
+        .status-detail {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.35);
+            margin-bottom: 28px;
+            min-height: 18px;
+        }
+
+        /* Live transcript */
+        .transcript-box {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 14px;
+            padding: 16px;
+            text-align: left;
+            max-height: 260px;
+            overflow-y: auto;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .transcript-box.visible { display: block; }
+
+        .transcript-box h3 {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: rgba(255, 255, 255, 0.3);
+            margin-bottom: 10px;
+        }
+
+        .transcript-line {
+            font-size: 13px;
+            line-height: 1.6;
+            margin-bottom: 6px;
+            padding: 6px 10px;
+            border-radius: 8px;
+        }
+
+        .transcript-line.agent {
+            color: #a78bfa;
+            background: rgba(167, 139, 250, 0.08);
+        }
+
+        .transcript-line.user {
+            color: #60a5fa;
+            background: rgba(96, 165, 250, 0.08);
+        }
+
+        .transcript-line .role {
+            font-weight: 600;
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            opacity: 0.7;
+        }
+
+        /* Tips */
+        .tips {
+            background: rgba(102, 126, 234, 0.08);
+            border: 1px solid rgba(102, 126, 234, 0.15);
+            border-radius: 12px;
+            padding: 14px 16px;
+            text-align: left;
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.5);
+            line-height: 1.7;
+        }
+
+        .tips strong {
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        /* Timer */
+        .timer {
+            font-variant-numeric: tabular-nums;
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.4);
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .timer.visible { display: block; }
+
+        /* Scrollbar */
+        .transcript-box::-webkit-scrollbar { width: 4px; }
+        .transcript-box::-webkit-scrollbar-track { background: transparent; }
+        .transcript-box::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 2px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <div class="logo">Retell AI · Desktop Test</div>
+            <h1>🎓 College AI Agent</h1>
+            <p class="subtitle">Speak into your microphone to test STT & TTS</p>
+
+            <div class="btn-wrapper" id="btnWrapper">
+                <button class="call-btn idle" id="callBtn" onclick="toggleCall()">
+                    🎤
+                </button>
+                <div class="ripple-ring"></div>
+            </div>
+
+            <div class="status-text" id="statusText">Click microphone to start</div>
+            <div class="status-detail" id="statusDetail"></div>
+            <div class="timer" id="timer">00:00</div>
+
+            <div class="transcript-box" id="transcriptBox">
+                <h3>Live Transcript</h3>
+                <div id="transcriptContent"></div>
+            </div>
+
+            <div class="tips">
+                <strong>Try saying:</strong><br>
+                • "What are the admission requirements?"<br>
+                • "Tell me about the fees"<br>
+                • "What are the office hours?"<br>
+                • "Where is the college located?"<br>
+                • "What courses do you offer?"
+            </div>
+        </div>
+    </div>
+
+    <!-- Retell Web SDK (ESM) -->
+    <script type="module">
+        import { RetellWebClient } from 'https://cdn.jsdelivr.net/npm/retell-client-js-sdk@2.0.7/+esm';
+
+        const BASE_URL = window.location.origin;
+        let retellClient = null;
+        let isCallActive = false;
+        let timerInterval = null;
+        let callSeconds = 0;
+
+        const callBtn = document.getElementById('callBtn');
+        const btnWrapper = document.getElementById('btnWrapper');
+        const statusText = document.getElementById('statusText');
+        const statusDetail = document.getElementById('statusDetail');
+        const timerEl = document.getElementById('timer');
+        const transcriptBox = document.getElementById('transcriptBox');
+        const transcriptContent = document.getElementById('transcriptContent');
+
+        function setStatus(text, cls, detail = '') {
+            statusText.textContent = text;
+            statusText.className = 'status-text ' + cls;
+            statusDetail.textContent = detail;
+        }
+
+        function startTimer() {
+            callSeconds = 0;
+            timerEl.classList.add('visible');
+            timerInterval = setInterval(() => {
+                callSeconds++;
+                const m = String(Math.floor(callSeconds / 60)).padStart(2, '0');
+                const s = String(callSeconds % 60).padStart(2, '0');
+                timerEl.textContent = `${m}:${s}`;
+            }, 1000);
+        }
+
+        function stopTimer() {
+            clearInterval(timerInterval);
+            timerEl.classList.remove('visible');
+        }
+
+        function addTranscript(role, text) {
+            transcriptBox.classList.add('visible');
+            const line = document.createElement('div');
+            line.className = `transcript-line ${role}`;
+            line.innerHTML = `<span class="role">${role === 'agent' ? '🤖 Agent' : '🗣️ You'}</span><br>${text}`;
+            transcriptContent.appendChild(line);
+            transcriptBox.scrollTop = transcriptBox.scrollHeight;
+        }
+
+        async function startCall() {
+            callBtn.disabled = true;
+            callBtn.className = 'call-btn connecting';
+            callBtn.textContent = '⏳';
+            setStatus('Connecting...', 'connecting', 'Creating web call session');
+            transcriptContent.innerHTML = '';
+
+            try {
+                // 1. Get access token from our backend
+                const resp = await fetch(`${BASE_URL}/create-web-call`, { method: 'POST' });
+                if (!resp.ok) {
+                    const err = await resp.json();
+                    throw new Error(err.error || `HTTP ${resp.status}`);
+                }
+                const data = await resp.json();
+                const accessToken = data.access_token;
+
+                if (!accessToken) throw new Error('No access token received');
+
+                setStatus('Connecting...', 'connecting', `Call ID: ${data.call_id}`);
+
+                // 2. Initialize Retell Web SDK
+                retellClient = new RetellWebClient();
+
+                retellClient.on('call_started', () => {
+                    isCallActive = true;
+                    callBtn.disabled = false;
+                    callBtn.className = 'call-btn active';
+                    callBtn.textContent = '📞';
+                    btnWrapper.classList.add('active-call');
+                    setStatus('🔴 Call Active — Speak now!', 'connected', 'AI is listening...');
+                    startTimer();
+                });
+
+                retellClient.on('call_ended', () => {
+                    isCallActive = false;
+                    callBtn.disabled = false;
+                    callBtn.className = 'call-btn idle';
+                    callBtn.textContent = '🎤';
+                    btnWrapper.classList.remove('active-call');
+                    setStatus('Call ended', '', `Duration: ${timerEl.textContent}`);
+                    stopTimer();
+                    retellClient = null;
+                });
+
+                retellClient.on('agent_start_talking', () => {
+                    statusDetail.textContent = '🤖 Agent is speaking...';
+                });
+
+                retellClient.on('agent_stop_talking', () => {
+                    statusDetail.textContent = '🎤 Your turn — speak now';
+                });
+
+                retellClient.on('update', (update) => {
+                    if (update.transcript && update.transcript.length > 0) {
+                        transcriptContent.innerHTML = '';
+                        for (const t of update.transcript) {
+                            addTranscript(t.role, t.content);
+                        }
+                    }
+                });
+
+                retellClient.on('error', (error) => {
+                    console.error('Retell error:', error);
+                    setStatus('Error occurred', 'error', error.message || 'Unknown error');
+                    stopCall();
+                });
+
+                // 3. Start the call
+                await retellClient.startCall({ accessToken });
+
+            } catch (err) {
+                console.error('Start call error:', err);
+                setStatus('Failed to start call', 'error', err.message);
+                callBtn.disabled = false;
+                callBtn.className = 'call-btn idle';
+                callBtn.textContent = '🎤';
+                stopTimer();
+            }
+        }
+
+        function stopCall() {
+            if (retellClient) {
+                retellClient.stopCall();
+            }
+            isCallActive = false;
+            callBtn.disabled = false;
+            callBtn.className = 'call-btn idle';
+            callBtn.textContent = '🎤';
+            btnWrapper.classList.remove('active-call');
+            stopTimer();
+        }
+
+        function toggleCall() {
+            if (isCallActive) {
+                stopCall();
+            } else {
+                startCall();
+            }
+        }
+
+        // Expose toggleCall globally so onclick works
+        window.toggleCall = toggleCall;
+    </script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+{
+  "IncomingPhoneNumber": {
+    "Sid": "51b47a21c0f9d4765ddf60eddd13ce9e",
+    "DateCreated": "2026-03-28 11:15:32",
+    "DateUpdated": "2026-03-30 19:59:11",
+    "FriendlyName": "04954268756",
+    "AccountSid": "indiracollege1",
+    "PhoneNumber": "04954268756",
+    "ApiVersion": "v2",
+    "VoiceCallerIdLookup": null,
+    "VoiceUrl": "https://my.exotel.com/indiracollege1/exoml/start_voice/1215593",
+    "VoiceMethod": "GET",
+    "VoiceFallbackUrl": "https://my.exotel.com/fallback/voice.php",
+    "VoiceFallbackMethod": "GET",
+    "StatusCallback": "https://unmoldering-gazingly-euclid.ngrok-free.dev/voice/status",
+    "StatusCallbackMethod": "POST",
+    "VoiceApplicationSid": null,
+    "SmsUrl": "https://my.exotel.com/indiracollege1/exoml/start_sms/1215579",
+    "SmsMethod": "POST",
+    "SmsFallbackUrl": "https://my.exotel.com/fallback/sms.php",
+    "SmsFallbackMethod": "GET",
+    "SmsApplicationSid": null,
+    "Uri": "/v2/Accounts/indiracollege1/IncomingPhoneNumbers/51b47a21c0f9d4765ddf60eddd13ce9e",
+    "SmsSenderId": null,
+    "HealthSetting": "0"
+  }
+}
