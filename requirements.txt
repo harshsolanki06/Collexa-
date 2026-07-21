@@ -11,6 +11,5 @@ requests==2.31.0
 retell-sdk
 # ── Sarvam AI STT (used for /simulate-call endpoint) ─────────────────────────
 sarvamai
-# ── Microphone capture (for live STT testing only) ───────────────────────────
-sounddevice
-scipy
+# NOTE: sounddevice and scipy are local-only dev tools (mic capture)
+# They are NOT installed on Render (no audio hardware in cloud)

@@ -30,7 +30,7 @@ class FAQOut(BaseModel):
     updated_at: datetime
     
     class Config:
-        orm_mode = True
+        from_attributes = True
 
 # Call Log Schemas
 class CallLogOut(BaseModel):
@@ -53,7 +53,7 @@ class CallLogOut(BaseModel):
     created_at: datetime
     
     class Config:
-        orm_mode = True
+        from_attributes = True
 
 class CallLogCreate(BaseModel):
     call_sid: str
@@ -73,7 +73,7 @@ class CallInteractionOut(BaseModel):
     created_at: datetime
     
     class Config:
-        orm_mode = True
+        from_attributes = True
 
 # Voice/TTS Schemas
 class VoiceRequest(BaseModel):
@@ -117,7 +117,7 @@ class CollegeInfoOut(BaseModel):
     created_at: datetime
     
     class Config:
-        orm_mode = True
+        from_attributes = True
 
 # Dashboard/Stats Schema
 class DashboardStats(BaseModel):

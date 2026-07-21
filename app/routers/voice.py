@@ -32,6 +32,7 @@ from datetime import datetime
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Header, Request, WebSocket, WebSocketDisconnect
+from pydantic import BaseModel
 from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
@@ -148,6 +149,53 @@ def _build_response(
     if transfer_number:
         payload["transfer_number"] = transfer_number
     return json.dumps(payload)
+
+
+# ── Chat request model ────────────────────────────────────────────────────────
+
+class ChatRequest(BaseModel):
+    message: str
+    language: str = "en-US"
+
+
+# ── Text chat endpoint: POST /chat ────────────────────────────────────────────
+
+@router.post("/chat")
+async def text_chat(req: ChatRequest):
+    """
+    Text-based chat endpoint.
+    Accepts a user message, runs NLU intent detection,
+    and returns the AI response. Works without a voice call.
+    """
+    lang = _lang(req.language or "en-US")
+    college = settings.COLLEGE_NAME
+    hours = settings.OFFICE_HOURS
+    phone = settings.COLLEGE_PHONE
+
+    user_text = req.message.strip()
+    if not user_text:
+        return {"reply": "Please type a question and I'll help you!", "intent": "empty", "confidence": 0.0}
+
+    # Run NLU
+    nlu_result = await nlu_service.predict_intent(user_text, lang)
+    intent = nlu_result.get("intent", "unknown")
+    ai_answer = nlu_result.get("answer", "")
+    confidence = nlu_result.get("confidence", 0.0)
+
+    # Build response text
+    if ai_answer:
+        followup = FOLLOWUP.get(lang, FOLLOWUP["en-IN"])
+        reply = f"{ai_answer} {followup}"
+    else:
+        reply = UNKNOWN_ANSWER.get(lang, UNKNOWN_ANSWER["en-IN"]).format(
+            hours=hours, phone=phone
+        )
+
+    return {
+        "reply": reply,
+        "intent": intent,
+        "confidence": confidence,
+    }
 
 
 # ── WebSocket endpoint: /llm-websocket/{call_id} ──────────────────────────────

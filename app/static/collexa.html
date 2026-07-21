@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>COLLEXA — Your Intelligent AI Assistant</title>
+  <meta name="description" content="COLLEXA — Premium AI voice assistant powered by Retell AI. Speak naturally to your intelligent assistant." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* ── TOKENS ── */
+    :root {
+      --bg:            #0B1020;
+      --primary:       #6C63FF;
+      --primary-dim:   rgba(108,99,255,0.15);
+      --secondary:     #00E5A8;
+      --secondary-dim: rgba(0,229,168,0.12);
+      --danger:        #FF5F6D;
+      --text:          #FFFFFF;
+      --text-muted:    rgba(255,255,255,0.42);
+      --text-sub:      rgba(255,255,255,0.65);
+      --glass:         rgba(255,255,255,0.06);
+      --glass-hover:   rgba(255,255,255,0.10);
+      --border:        rgba(255,255,255,0.09);
+      --transition:    0.3s cubic-bezier(0.4,0,0.2,1);
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+    html{scroll-behavior:smooth;}
+    body{
+      font-family:'Inter',-apple-system,BlinkMacSystemFont,'SF Pro Display',sans-serif;
+      background:var(--bg);color:var(--text);min-height:100vh;
+      overflow-x:hidden;-webkit-font-smoothing:antialiased;
+    }
+
+    /* ── BACKGROUND ── */
+    .bg-mesh{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;}
+    .bg-mesh::before{
+      content:'';position:absolute;width:700px;height:700px;border-radius:50%;
+      background:radial-gradient(circle,rgba(108,99,255,0.13) 0%,transparent 70%);
+      top:-200px;left:-150px;animation:driftA 18s ease-in-out infinite alternate;
+    }
+    .bg-mesh::after{
+      content:'';position:absolute;width:600px;height:600px;border-radius:50%;
+      background:radial-gradient(circle,rgba(0,229,168,0.09) 0%,transparent 70%);
+      bottom:-150px;right:-100px;animation:driftB 22s ease-in-out infinite alternate;
+    }
+    @keyframes driftA{from{transform:translate(0,0) scale(1);}to{transform:translate(80px,60px) scale(1.15);}}
+    @keyframes driftB{from{transform:translate(0,0) scale(1);}to{transform:translate(-60px,-80px) scale(1.2);}}
+    #particleCanvas{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0.55;}
+
+    /* ── APP SHELL ── */
+    .app{position:relative;z-index:2;display:grid;grid-template-rows:64px 1fr;min-height:100vh;}
+
+    /* ── NAV ── */
+    .nav{
+      display:flex;align-items:center;justify-content:space-between;
+      padding:0 32px;border-bottom:1px solid var(--border);
+      background:rgba(11,16,32,0.75);backdrop-filter:blur(24px);
+      -webkit-backdrop-filter:blur(24px);position:sticky;top:0;z-index:100;
+    }
+    .nav-logo{display:flex;align-items:center;gap:10px;}
+    .nav-logo-icon{
+      width:32px;height:32px;border-radius:9px;
+      background:linear-gradient(135deg,var(--primary),var(--secondary));
+      display:flex;align-items:center;justify-content:center;font-size:14px;
+      box-shadow:0 0 20px rgba(108,99,255,0.5);animation:logoPulse 3s ease-in-out infinite;
+    }
+    @keyframes logoPulse{
+      0%,100%{box-shadow:0 0 20px rgba(108,99,255,0.5);}
+      50%{box-shadow:0 0 35px rgba(108,99,255,0.85),0 0 60px rgba(0,229,168,0.25);}
+    }
+    .nav-logo-text{
+      font-size:18px;font-weight:700;letter-spacing:0.06em;
+      background:linear-gradient(90deg,#fff 30%,var(--secondary) 100%);
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+    }
+    .nav-center{display:flex;align-items:center;gap:8px;}
+    .status-dot{
+      width:8px;height:8px;border-radius:50%;background:var(--secondary);
+      box-shadow:0 0 10px var(--secondary);animation:blink 2s ease-in-out infinite;
+    }
+    .status-dot.error{background:var(--danger);box-shadow:0 0 10px var(--danger);}
+    .status-dot.active{background:var(--secondary);animation:blink 0.8s ease-in-out infinite;}
+    @keyframes blink{0%,100%{opacity:1;}50%{opacity:0.3;}}
+    .status-label{font-size:12px;color:var(--text-sub);font-weight:500;letter-spacing:0.04em;}
+    .nav-right{display:flex;align-items:center;gap:14px;}
+    .nav-icon-btn{
+      width:36px;height:36px;border-radius:10px;background:var(--glass);
+      border:1px solid var(--border);display:flex;align-items:center;justify-content:center;
+      cursor:pointer;transition:var(--transition);color:var(--text-muted);
+    }
+    .nav-icon-btn:hover{
+      background:var(--glass-hover);color:var(--text);
+      border-color:rgba(108,99,255,0.4);transform:translateY(-1px);
+    }
+    .nav-avatar{
+      width:34px;height:34px;border-radius:50%;
+      background:linear-gradient(135deg,var(--primary),var(--secondary));
+      display:flex;align-items:center;justify-content:center;
+      font-size:12px;font-weight:700;cursor:pointer;
+      border:2px solid rgba(108,99,255,0.4);transition:var(--transition);letter-spacing:0.05em;
+    }
+    .nav-avatar:hover{border-color:var(--primary);box-shadow:0 0 20px rgba(108,99,255,0.4);transform:scale(1.05);}
+
+    /* ── MAIN LAYOUT ── */
+    .main{display:grid;grid-template-columns:1fr 360px;height:calc(100vh - 64px);overflow:hidden;}
+
+    /* ── LEFT PANEL ── */
+    .left-panel{
+      display:flex;flex-direction:column;align-items:center;
+      padding:28px 40px 32px;gap:28px;overflow-y:auto;scrollbar-width:none;
+    }
+    .left-panel::-webkit-scrollbar{display:none;}
+
+    /* ── HERO ── */
+    .hero{display:flex;flex-direction:column;align-items:center;gap:20px;width:100%;}
+    .hero-title-block{text-align:center;}
+    .hero-brand{
+      font-size:12px;font-weight:600;letter-spacing:0.22em;color:var(--secondary);
+      text-transform:uppercase;margin-bottom:8px;
+      opacity:0;animation:fadeUp 0.8s 0.2s forwards;
+    }
+    .hero-name{
+      font-size:clamp(36px,5vw,52px);font-weight:700;letter-spacing:-0.02em;line-height:1.05;
+      background:linear-gradient(135deg,#fff 0%,rgba(255,255,255,0.75) 100%);
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+      opacity:0;animation:fadeUp 0.8s 0.35s forwards;
+    }
+    .hero-sub{
+      font-size:14px;color:var(--text-muted);font-weight:400;margin-top:6px;
+      letter-spacing:0.02em;opacity:0;animation:fadeUp 0.8s 0.5s forwards;
+    }
+    @keyframes fadeUp{from{opacity:0;transform:translateY(16px);}to{opacity:1;transform:translateY(0);}}
+
+    /* ── ORB ── */
+    .orb-stage{
+      position:relative;width:260px;height:260px;
+      display:flex;align-items:center;justify-content:center;
+      opacity:0;animation:fadeUp 1s 0.6s forwards;cursor:pointer;
+    }
+    .orb-ring{position:absolute;border-radius:50%;border:1px solid transparent;}
+    .orb-ring-1{width:100%;height:100%;border-color:rgba(108,99,255,0.2);animation:spinRing 12s linear infinite;}
+    .orb-ring-2{width:85%;height:85%;border-color:rgba(0,229,168,0.15);animation:spinRing 8s linear infinite reverse;}
+    .orb-ring-3{width:70%;height:70%;border-color:rgba(108,99,255,0.12);animation:spinRing 16s linear infinite;}
+    @keyframes spinRing{from{transform:rotate(0deg);}to{transform:rotate(360deg);}}
+    .orb-ring-1::before,.orb-ring-2::before,.orb-ring-3::before{
+      content:'';position:absolute;top:-3px;left:50%;
+      width:6px;height:6px;border-radius:50%;transform:translateX(-50%);
+    }
+    .orb-ring-1::before{background:var(--primary);box-shadow:0 0 10px var(--primary);}
+    .orb-ring-2::before{background:var(--secondary);box-shadow:0 0 10px var(--secondary);}
+    .orb-ring-3::before{background:rgba(255,255,255,0.6);}
+
+    .orb-core{position:relative;width:150px;height:150px;border-radius:50%;transition:transform 0.3s ease;}
+    .orb-core:hover{transform:scale(1.04);}
+    .orb-glow-layer{
+      position:absolute;inset:-30px;border-radius:50%;
+      background:radial-gradient(circle,rgba(108,99,255,0.25) 0%,transparent 70%);
+      animation:glowPulse 3s ease-in-out infinite;
+    }
+    .orb-glow-outer{
+      position:absolute;inset:-60px;border-radius:50%;
+      background:radial-gradient(circle,rgba(108,99,255,0.08) 0%,transparent 65%);
+      animation:glowPulse 3s ease-in-out infinite 0.5s;
+    }
+    @keyframes glowPulse{0%,100%{opacity:0.7;transform:scale(1);}50%{opacity:1;transform:scale(1.08);}}
+    .orb-surface{
+      position:absolute;inset:0;border-radius:50%;
+      background:linear-gradient(145deg,rgba(108,99,255,0.9) 0%,rgba(80,60,255,0.8) 35%,rgba(0,180,130,0.5) 70%,rgba(108,99,255,0.7) 100%);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,0.25),inset 0 -1px 0 rgba(0,0,0,0.3),0 0 40px rgba(108,99,255,0.6),0 0 80px rgba(108,99,255,0.2);
+      animation:orbBreath 4s ease-in-out infinite;transition:background 0.6s ease,box-shadow 0.6s ease;
+    }
+    @keyframes orbBreath{
+      0%,100%{box-shadow:inset 0 1px 0 rgba(255,255,255,0.25),inset 0 -1px 0 rgba(0,0,0,0.3),0 0 40px rgba(108,99,255,0.6),0 0 80px rgba(108,99,255,0.2);}
+      50%{box-shadow:inset 0 1px 0 rgba(255,255,255,0.35),inset 0 -1px 0 rgba(0,0,0,0.3),0 0 60px rgba(108,99,255,0.85),0 0 120px rgba(108,99,255,0.35),0 0 180px rgba(0,229,168,0.1);}
+    }
+    .orb-shimmer{
+      position:absolute;inset:0;border-radius:50%;
+      background:conic-gradient(from 0deg,transparent 0%,rgba(255,255,255,0.07) 15%,transparent 30%,rgba(255,255,255,0.04) 60%,transparent 80%);
+      animation:shimmerSpin 6s linear infinite;
+    }
+    @keyframes shimmerSpin{from{transform:rotate(0deg);}to{transform:rotate(360deg);}}
+    .orb-inner-dot{position:absolute;inset:0;border-radius:50%;display:flex;align-items:center;justify-content:center;}
+    .orb-inner-dot::after{
+      content:'';width:26px;height:26px;border-radius:50%;
+      background:rgba(255,255,255,0.2);backdrop-filter:blur(4px);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,0.4);animation:innerPulse 2s ease-in-out infinite;
+    }
+    @keyframes innerPulse{0%,100%{transform:scale(1);opacity:0.8;}50%{transform:scale(1.3);opacity:1;}}
+
+    /* orb states */
+    .orb-surface.state-listening{
+      animation:orbListening 1.5s ease-in-out infinite;
+      background:linear-gradient(145deg,rgba(0,229,168,0.9) 0%,rgba(0,180,140,0.8) 40%,rgba(108,99,255,0.6) 100%);
+    }
+    @keyframes orbListening{
+      0%,100%{box-shadow:inset 0 1px 0 rgba(255,255,255,0.25),0 0 40px rgba(0,229,168,0.6),0 0 80px rgba(0,229,168,0.2);}
+      50%{box-shadow:inset 0 1px 0 rgba(255,255,255,0.35),0 0 70px rgba(0,229,168,0.9),0 0 130px rgba(0,229,168,0.35);}
+    }
+    .orb-surface.state-speaking{
+      animation:orbSpeaking 0.6s ease-in-out infinite;
+      background:linear-gradient(145deg,rgba(255,165,50,0.9) 0%,rgba(255,100,100,0.7) 40%,rgba(108,99,255,0.7) 100%);
+    }
+    @keyframes orbSpeaking{
+      0%,100%{box-shadow:inset 0 1px 0 rgba(255,255,255,0.25),0 0 40px rgba(255,140,50,0.7),0 0 80px rgba(255,100,80,0.2);transform:scale(1);}
+      50%{box-shadow:inset 0 1px 0 rgba(255,255,255,0.35),0 0 70px rgba(255,140,50,1),0 0 130px rgba(255,100,80,0.35);transform:scale(1.03);}
+    }
+    .orb-surface.state-thinking{
+      animation:orbThinking 2s linear infinite;
+      background:linear-gradient(145deg,rgba(150,100,255,0.9) 0%,rgba(80,50,200,0.8) 40%,rgba(0,229,168,0.4) 100%);
+    }
+    @keyframes orbThinking{0%{filter:hue-rotate(0deg);}100%{filter:hue-rotate(360deg);}}
+    .orb-surface.state-error{
+      animation:orbError 1s ease-in-out infinite;
+      background:linear-gradient(145deg,rgba(255,80,80,0.9) 0%,rgba(200,40,40,0.8) 50%,rgba(108,99,255,0.5) 100%);
+    }
+    @keyframes orbError{0%,100%{box-shadow:0 0 40px rgba(255,80,80,0.6);}50%{box-shadow:0 0 70px rgba(255,80,80,0.9);}}
+
+    /* ── STATE LABEL ── */
+    .state-label{text-align:center;}
+    .state-text{
+      font-size:14px;font-weight:500;color:var(--text-sub);letter-spacing:0.04em;
+      min-height:22px;display:flex;align-items:center;justify-content:center;gap:8px;
+    }
+    .state-dot{width:6px;height:6px;border-radius:50%;background:var(--secondary);animation:blink 1.2s ease-in-out infinite;}
+
+    /* ── TIMER ── */
+    .call-timer{
+      font-size:13px;font-weight:600;color:var(--text-muted);letter-spacing:0.08em;
+      font-variant-numeric:tabular-nums;display:none;
+    }
+    .call-timer.visible{display:block;}
+
+    /* ── WAVEFORM ── */
+    .waveform-container{
+      width:100%;max-width:400px;height:52px;
+      display:flex;align-items:center;justify-content:center;gap:3px;padding:0 12px;
+    }
+    .wave-bar{
+      flex:1;max-width:5px;border-radius:99px;
+      background:linear-gradient(to top,var(--primary),var(--secondary));min-height:3px;
+      animation:waveAnim var(--dur,0.8s) ease-in-out infinite alternate;
+      animation-delay:var(--delay,0s);transition:opacity 0.3s;
+    }
+    @keyframes waveAnim{from{height:3px;}to{height:var(--max,28px);}}
+    .waveform-container.muted .wave-bar{opacity:0.2;animation-play-state:paused;}
+
+    /* ── CONTROLS ── */
+    .controls{display:flex;align-items:center;gap:16px;}
+    .ctrl-btn{
+      width:44px;height:44px;border-radius:14px;background:var(--glass);
+      border:1px solid var(--border);display:flex;align-items:center;justify-content:center;
+      cursor:pointer;transition:var(--transition);color:var(--text-muted);
+    }
+    .ctrl-btn:hover{
+      background:var(--glass-hover);color:var(--text);
+      border-color:rgba(108,99,255,0.4);transform:translateY(-2px);
+      box-shadow:0 8px 24px rgba(108,99,255,0.15);
+    }
+    .ctrl-btn:disabled{opacity:0.3;cursor:not-allowed;transform:none!important;}
+    .ctrl-btn.active-mute{background:rgba(255,95,109,0.15);border-color:rgba(255,95,109,0.4);color:var(--danger);}
+    .ctrl-btn-primary{
+      width:68px;height:68px;border-radius:22px;
+      background:linear-gradient(135deg,var(--primary),#4f46e5);
+      border:none;color:#fff;
+      box-shadow:0 0 30px rgba(108,99,255,0.5),0 8px 24px rgba(0,0,0,0.3);
+      animation:btnPulse 3s ease-in-out infinite;font-size:22px;
+    }
+    @keyframes btnPulse{
+      0%,100%{box-shadow:0 0 30px rgba(108,99,255,0.5),0 8px 24px rgba(0,0,0,0.3);}
+      50%{box-shadow:0 0 50px rgba(108,99,255,0.8),0 8px 32px rgba(0,0,0,0.4),0 0 80px rgba(0,229,168,0.15);}
+    }
+    .ctrl-btn-primary:hover{transform:translateY(-3px) scale(1.04);box-shadow:0 0 60px rgba(108,99,255,0.9),0 12px 32px rgba(0,0,0,0.4);}
+    .ctrl-btn-primary.end-call{
+      background:linear-gradient(135deg,var(--danger),#c0392b);
+      animation:btnPulseRed 1.5s ease-in-out infinite;
+    }
+    @keyframes btnPulseRed{
+      0%,100%{box-shadow:0 0 30px rgba(255,95,109,0.5),0 8px 24px rgba(0,0,0,0.3);}
+      50%{box-shadow:0 0 50px rgba(255,95,109,0.8),0 8px 32px rgba(0,0,0,0.4);}
+    }
+
+    /* ── SECTION LABEL ── */
+    .section-label{
+      font-size:11px;font-weight:600;color:var(--text-muted);
+      letter-spacing:0.14em;text-transform:uppercase;align-self:flex-start;width:100%;
+    }
+
+    /* ── QUICK ACTIONS ── */
+    .quick-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%;}
+    .qa-card{
+      padding:14px 12px;border-radius:14px;background:var(--glass);
+      border:1px solid var(--border);cursor:pointer;transition:var(--transition);
+      display:flex;flex-direction:column;gap:8px;position:relative;overflow:hidden;
+    }
+    .qa-card::before{
+      content:'';position:absolute;top:0;left:0;width:100%;height:2px;
+      background:linear-gradient(90deg,var(--primary),var(--secondary));opacity:0;transition:opacity 0.3s;
+    }
+    .qa-card:hover{
+      background:var(--glass-hover);border-color:rgba(108,99,255,0.35);
+      transform:translateY(-3px);box-shadow:0 12px 32px rgba(0,0,0,0.3),0 0 0 1px rgba(108,99,255,0.15);
+    }
+    .qa-card:hover::before{opacity:1;}
+    .qa-icon{
+      width:32px;height:32px;border-radius:10px;background:var(--primary-dim);
+      display:flex;align-items:center;justify-content:center;font-size:15px;transition:var(--transition);
+    }
+    .qa-card:hover .qa-icon{background:rgba(108,99,255,0.25);transform:scale(1.1);}
+    .qa-label{font-size:11px;font-weight:500;color:var(--text-sub);line-height:1.3;}
+
+    /* ── DASHBOARD ── */
+    .dashboard{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;width:100%;}
+    .dash-card{
+      padding:16px 14px;border-radius:14px;background:var(--glass);
+      border:1px solid var(--border);transition:var(--transition);
+    }
+    .dash-card:hover{
+      background:var(--glass-hover);border-color:rgba(108,99,255,0.25);
+      transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,0.25);
+    }
+    .dash-value{
+      font-size:24px;font-weight:700;letter-spacing:-0.03em;
+      background:linear-gradient(135deg,#fff 0%,var(--secondary) 100%);
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+      margin-bottom:4px;
+    }
+    .dash-label{font-size:11px;color:var(--text-muted);font-weight:500;line-height:1.4;}
+    .dash-delta{font-size:10px;color:var(--secondary);font-weight:500;margin-top:6px;}
+
+    /* ── RIGHT PANEL ── */
+    .right-panel{
+      border-left:1px solid var(--border);display:flex;flex-direction:column;
+      background:rgba(11,16,32,0.5);backdrop-filter:blur(12px);
+      overflow:hidden;    /* keep within grid cell — critical for inner scroll */
+      min-height:0;       /* allow grid item to shrink below content size */
+    }
+    .chat-header{
+      padding:18px 20px 14px;border-bottom:1px solid var(--border);
+      display:flex;align-items:center;justify-content:space-between;
+    }
+    .chat-title{font-size:14px;font-weight:600;color:var(--text-sub);letter-spacing:0.03em;}
+    .chat-badge{
+      font-size:10px;font-weight:600;padding:3px 8px;border-radius:99px;
+      background:var(--secondary-dim);color:var(--secondary);
+      border:1px solid rgba(0,229,168,0.2);letter-spacing:0.08em;
+    }
+    .chat-messages{
+      flex:1;min-height:0;overflow-y:auto;padding:18px 16px;
+      display:flex;flex-direction:column;gap:14px;
+      scrollbar-width:thin;scrollbar-color:rgba(108,99,255,0.3) transparent;
+    }
+    .chat-messages::-webkit-scrollbar{width:3px;}
+    .chat-messages::-webkit-scrollbar-track{background:transparent;}
+    .chat-messages::-webkit-scrollbar-thumb{background:rgba(108,99,255,0.3);border-radius:99px;}
+
+    /* divider */
+    .chat-divider{
+      display:flex;align-items:center;gap:10px;
+      font-size:10px;color:var(--text-muted);font-weight:500;
+      letter-spacing:0.08em;text-transform:uppercase;
+    }
+    .chat-divider::before,.chat-divider::after{content:'';flex:1;height:1px;background:var(--border);}
+
+    /* bubbles */
+    .bubble-wrap{display:flex;flex-direction:column;gap:3px;animation:bubbleIn 0.4s cubic-bezier(0.4,0,0.2,1);}
+    @keyframes bubbleIn{from{opacity:0;transform:translateY(10px) scale(0.97);}to{opacity:1;transform:translateY(0) scale(1);}}
+    .bubble-wrap.user{align-items:flex-end;}
+    .bubble-wrap.ai{align-items:flex-start;}
+    .bubble-sender{font-size:10px;color:var(--text-muted);font-weight:500;letter-spacing:0.04em;padding:0 4px;}
+    .bubble{padding:11px 15px;border-radius:18px;font-size:13px;line-height:1.55;max-width:90%;font-weight:400;}
+    .bubble.user{
+      background:linear-gradient(135deg,var(--primary),#4f46e5);color:#fff;
+      border-bottom-right-radius:5px;box-shadow:0 4px 16px rgba(108,99,255,0.3);
+    }
+    .bubble.ai{
+      background:var(--glass);border:1px solid var(--border);
+      color:var(--text-sub);border-bottom-left-radius:5px;
+    }
+    .bubble-time{font-size:10px;color:var(--text-muted);padding:0 4px;}
+
+    /* live / partial bubble */
+    .bubble.live-user{
+      background:linear-gradient(135deg,rgba(108,99,255,0.55),rgba(79,70,229,0.55));
+      border:1px solid rgba(108,99,255,0.5);color:rgba(255,255,255,0.85);
+      border-bottom-right-radius:5px;position:relative;
+    }
+    .bubble.live-ai{
+      background:rgba(255,255,255,0.04);border:1px solid rgba(108,99,255,0.25);
+      color:rgba(255,255,255,0.7);border-bottom-left-radius:5px;position:relative;
+    }
+    .live-dot{
+      display:inline-block;width:6px;height:6px;border-radius:50%;
+      background:var(--secondary);margin-left:6px;vertical-align:middle;
+      animation:livePulse 0.8s ease-in-out infinite;
+    }
+    @keyframes livePulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:0.3;transform:scale(0.7);}}
+
+    /* typing */
+    .typing-indicator{
+      display:flex;align-items:center;gap:5px;padding:11px 15px;
+      background:var(--glass);border:1px solid var(--border);
+      border-radius:18px;border-bottom-left-radius:5px;width:fit-content;
+    }
+    .typing-dot{width:7px;height:7px;border-radius:50%;background:var(--primary);animation:typingBounce 1.2s ease-in-out infinite;}
+    .typing-dot:nth-child(2){animation-delay:0.2s;background:rgba(108,99,255,0.7);}
+    .typing-dot:nth-child(3){animation-delay:0.4s;background:rgba(108,99,255,0.45);}
+    @keyframes typingBounce{0%,60%,100%{transform:translateY(0);}30%{transform:translateY(-6px);}}
+
+    /* input */
+    .chat-input-wrap{padding:14px 16px;border-top:1px solid var(--border);}
+    .chat-input-box{
+      display:flex;align-items:center;gap:10px;padding:10px 14px;
+      background:var(--glass);border:1px solid var(--border);border-radius:14px;transition:var(--transition);
+    }
+    .chat-input-box:focus-within{border-color:rgba(108,99,255,0.5);box-shadow:0 0 0 3px rgba(108,99,255,0.08);}
+    .chat-input{
+      flex:1;background:none;border:none;outline:none;color:var(--text);
+      font-family:inherit;font-size:13px;
+    }
+    .chat-input::placeholder{color:var(--text-muted);}
+    .chat-send-btn{
+      width:30px;height:30px;border-radius:9px;
+      background:linear-gradient(135deg,var(--primary),#4f46e5);
+      border:none;display:flex;align-items:center;justify-content:center;
+      cursor:pointer;transition:var(--transition);color:#fff;flex-shrink:0;
+    }
+    .chat-send-btn:hover{transform:scale(1.1);box-shadow:0 4px 16px rgba(108,99,255,0.4);}
+
+    /* ── ERROR TOAST ── */
+    .toast{
+      position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);
+      background:rgba(255,95,109,0.15);border:1px solid rgba(255,95,109,0.35);
+      color:#fff;padding:12px 20px;border-radius:12px;font-size:13px;
+      backdrop-filter:blur(12px);z-index:999;opacity:0;transition:all 0.3s ease;pointer-events:none;
+      max-width:420px;text-align:center;
+    }
+    .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+    svg{display:block;flex-shrink:0;}
+    @media(max-width:900px){
+      /* Stack main + chat panel vertically — ALWAYS show conversation feed */
+      .main{grid-template-columns:1fr;grid-template-rows:1fr 320px;}
+      .right-panel{
+        border-left:none;border-top:1px solid var(--border);
+        height:320px;min-height:320px;overflow:hidden;
+        display:flex;flex-direction:column;
+      }
+      .chat-messages{flex:1;min-height:0;max-height:none;overflow-y:auto;}
+      .quick-actions{grid-template-columns:repeat(2,1fr);}
+      .dashboard{grid-template-columns:repeat(2,1fr);}
+    }
+    @media(max-width:600px){
+      .dashboard{grid-template-columns:repeat(2,1fr);}
+      .quick-actions{grid-template-columns:1fr 1fr;}
+    }
+  </style>
+</head>
+<body>
+
+<div class="bg-mesh"></div>
+<canvas id="particleCanvas"></canvas>
+
+<div class="app">
+
+  <!-- NAV -->
+  <nav class="nav">
+    <div class="nav-logo">
+      <div class="nav-logo-icon">✦</div>
+      <span class="nav-logo-text">COLLEXA</span>
+    </div>
+    <div class="nav-center">
+      <div class="status-dot" id="navDot"></div>
+      <span class="status-label" id="navStatus">System Online</span>
+    </div>
+    <div class="nav-right">
+      <button class="nav-icon-btn" title="Notifications" aria-label="Notifications">
+        <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+        </svg>
+      </button>
+      <button class="nav-icon-btn" title="Settings" aria-label="Settings">
+        <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+        </svg>
+      </button>
+      <div class="nav-avatar" title="Profile">US</div>
+    </div>
+  </nav>
+
+  <main class="main">
+
+    <!-- LEFT PANEL -->
+    <section class="left-panel">
+
+      <div class="hero">
+        <div class="hero-title-block">
+          <div class="hero-brand">AI Voice Assistant</div>
+          <h1 class="hero-name">COLLEXA</h1>
+          <p class="hero-sub">Your Intelligent AI Assistant · Powered by Retell AI</p>
+        </div>
+
+        <!-- ORB -->
+        <div class="orb-stage" id="orbStage" role="button" tabindex="0" title="Click to start voice call">
+          <div class="orb-ring orb-ring-1"></div>
+          <div class="orb-ring orb-ring-2"></div>
+          <div class="orb-ring orb-ring-3"></div>
+          <div class="orb-core" id="orbCore">
+            <div class="orb-glow-outer"></div>
+            <div class="orb-glow-layer"></div>
+            <div class="orb-surface" id="orbSurface"></div>
+            <div class="orb-shimmer"></div>
+            <div class="orb-inner-dot"></div>
+          </div>
+        </div>
+
+        <!-- STATE -->
+        <div class="state-label" aria-live="polite">
+          <div class="state-text">
+            <div class="state-dot" id="stateDot"></div>
+            <span id="stateTextInner">Click orb to start voice call</span>
+          </div>
+        </div>
+
+        <!-- TIMER -->
+        <div class="call-timer" id="callTimer">00:00</div>
+
+        <!-- WAVEFORM -->
+        <div class="waveform-container" id="waveformContainer"></div>
+
+        <!-- CONTROLS -->
+        <div class="controls">
+          <!-- Mute -->
+          <button class="ctrl-btn" id="muteBtn" title="Mute microphone" aria-label="Mute" disabled>
+            <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/>
+            </svg>
+          </button>
+
+          <!-- START / END CALL -->
+          <button class="ctrl-btn ctrl-btn-primary" id="mainBtn" title="Start voice call" aria-label="Start voice call">
+            🎤
+          </button>
+
+          <!-- End call -->
+          <button class="ctrl-btn" id="endBtn" title="End session" aria-label="End session" disabled>
+            <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- QUICK ACTIONS -->
+      <div class="section-label">Quick Actions — Say These to COLLEXA</div>
+      <div class="quick-actions">
+        <div class="qa-card">
+          <div class="qa-icon">🎓</div>
+          <div class="qa-label">Admission Requirements</div>
+        </div>
+        <div class="qa-card">
+          <div class="qa-icon">💰</div>
+          <div class="qa-label">Course Fees</div>
+        </div>
+        <div class="qa-card">
+          <div class="qa-icon">🕐</div>
+          <div class="qa-label">Office Hours</div>
+        </div>
+        <div class="qa-card">
+          <div class="qa-icon">📍</div>
+          <div class="qa-label">College Location</div>
+        </div>
+        <div class="qa-card">
+          <div class="qa-icon">📚</div>
+          <div class="qa-label">Available Courses</div>
+        </div>
+        <div class="qa-card">
+          <div class="qa-icon">📞</div>
+          <div class="qa-label">Talk to Staff</div>
+        </div>
+      </div>
+
+      <!-- DASHBOARD -->
+      <div class="section-label">Today's Overview</div>
+      <div class="dashboard">
+        <div class="dash-card">
+          <div class="dash-value" id="dashConv">24</div>
+          <div class="dash-label">Conversations</div>
+          <div class="dash-delta">↑ 12% today</div>
+        </div>
+        <div class="dash-card">
+          <div class="dash-value" id="dashTasks">38</div>
+          <div class="dash-label">Tasks Completed</div>
+          <div class="dash-delta">↑ 8 new</div>
+        </div>
+        <div class="dash-card">
+          <div class="dash-value" id="dashAccuracy">98%</div>
+          <div class="dash-label">Accuracy</div>
+          <div class="dash-delta">↑ 0.4% week</div>
+        </div>
+        <div class="dash-card">
+          <div class="dash-value" id="dashTime">4.2h</div>
+          <div class="dash-label">Time Saved</div>
+          <div class="dash-delta">↑ 18% vs last</div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- RIGHT PANEL — LIVE CHAT / TRANSCRIPT -->
+    <aside class="right-panel">
+      <div class="chat-header">
+        <span class="chat-title">Live Conversation</span>
+        <span class="chat-badge" id="chatBadge">READY</span>
+      </div>
+
+      <div class="chat-messages" id="chatMessages">
+        <div class="chat-divider">Today</div>
+
+        <div class="bubble-wrap ai">
+          <span class="bubble-sender">COLLEXA</span>
+          <div class="bubble ai">
+            👋 Hello! I'm COLLEXA, your AI assistant for <strong>Indira College of Engineering and Management</strong>.<br/><br/>
+            Click the microphone button or the glowing orb to start a voice call. You can ask me about <strong>admissions, fees, office hours, location</strong>, or <strong>courses</strong>.
+          </div>
+          <span class="bubble-time" id="greetTime"></span>
+        </div>
+
+        <!-- typing indicator (hidden by default) -->
+        <div class="bubble-wrap ai" id="typingWrap" style="display:none">
+          <span class="bubble-sender">COLLEXA</span>
+          <div class="typing-indicator">
+            <div class="typing-dot"></div>
+            <div class="typing-dot"></div>
+            <div class="typing-dot"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="chat-input-wrap">
+        <div class="chat-input-box">
+          <input class="chat-input" id="chatInput" type="text"
+            placeholder="Live transcript will appear here…"
+            autocomplete="off" aria-label="Transcript" readonly />
+        </div>
+      </div>
+    </aside>
+
+  </main>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- ══════════════════════════════════════════════
+     RETELL WEB SDK  +  ALL LOGIC
+═══════════════════════════════════════════════ -->
+<script type="module">
+import { RetellWebClient } from 'https://cdn.jsdelivr.net/npm/retell-client-js-sdk@2.0.7/+esm';
+
+// ── CONFIG ──────────────────────────────────────────────────────
+const BASE_URL = window.location.origin;   // http://localhost:8000
+
+// ── STATE ───────────────────────────────────────────────────────
+let retellClient    = null;
+let isCallActive    = false;
+let isMuted         = false;
+let timerInterval   = null;
+let callSeconds     = 0;
+let lastTranscript  = [];
+
+// ── DOM REFS ─────────────────────────────────────────────────────
+const orbSurface    = document.getElementById('orbSurface');
+const stateTextEl   = document.getElementById('stateTextInner');
+const stateDot      = document.getElementById('stateDot');
+const navStatus     = document.getElementById('navStatus');
+const navDot        = document.getElementById('navDot');
+const mainBtn       = document.getElementById('mainBtn');
+const muteBtn       = document.getElementById('muteBtn');
+const endBtn        = document.getElementById('endBtn');
+const callTimer     = document.getElementById('callTimer');
+const chatMessages  = document.getElementById('chatMessages');
+const typingWrap    = document.getElementById('typingWrap');
+const chatBadge     = document.getElementById('chatBadge');
+const toastEl       = document.getElementById('toast');
+const chatInput     = document.getElementById('chatInput');
+
+// Set greeting time
+document.getElementById('greetTime').textContent = getTime();
+
+// ── PARTICLES ────────────────────────────────────────────────────
+(function() {
+  const canvas = document.getElementById('particleCanvas');
+  const ctx    = canvas.getContext('2d');
+  let W, H;
+
+  function resize() { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; }
+  window.addEventListener('resize', resize); resize();
+
+  const COLORS = ['rgba(108,99,255,','rgba(0,229,168,','rgba(255,255,255,'];
+  const particles = Array.from({length:65}, () => ({
+    x: Math.random()*window.innerWidth, y: Math.random()*window.innerHeight,
+    r: 0.8 + Math.random()*2,
+    vx: -0.18 + Math.random()*0.36,
+    vy: -0.25 + Math.random()*0.17,
+    life: Math.random(),
+    dAlpha: 0.001 + Math.random()*0.003,
+    color: COLORS[Math.floor(Math.random()*3)],
+  }));
+
+  (function draw() {
+    ctx.clearRect(0,0,W,H);
+    for (const p of particles) {
+      p.x += p.vx; p.y += p.vy; p.life += p.dAlpha;
+      const a = 0.15 + 0.35 * Math.sin(p.life * Math.PI);
+      if (p.y < -10) { p.y = H+5; p.x = Math.random()*W; }
+      if (p.x < -10) p.x = W+5;
+      if (p.x > W+10) p.x = -5;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+      ctx.fillStyle = p.color + a + ')'; ctx.fill();
+    }
+    requestAnimationFrame(draw);
+  })();
+})();
+
+// ── WAVEFORM ─────────────────────────────────────────────────────
+(function() {
+  const c = document.getElementById('waveformContainer');
+  for (let i = 0; i < 50; i++) {
+    const b = document.createElement('div'); b.className = 'wave-bar';
+    const mx = 6 + Math.sin((i/50)*Math.PI)*32 + Math.random()*8;
+    b.style.setProperty('--max', mx+'px');
+    b.style.setProperty('--dur', (0.5+Math.random()*0.7)+'s');
+    b.style.setProperty('--delay', (Math.random()*0.6)+'s');
+    c.appendChild(b);
+  }
+})();
+
+// ── ANIMATED COUNTERS ─────────────────────────────────────────────
+function animateCounter(el, target, suffix='') {
+  let cur = 0; const dur = 1800; const step = 16;
+  const inc = target / (dur/step);
+  function tick() {
+    cur = Math.min(cur + inc, target);
+    el.textContent = suffix === '%' ? Math.floor(cur)+'%'
+                   : suffix === 'h' ? cur.toFixed(1)+'h'
+                   : Math.floor(cur).toString();
+    if (cur < target) setTimeout(tick, step);
+  }
+  tick();
+}
+setTimeout(() => {
+  animateCounter(document.getElementById('dashConv'), 24);
+  animateCounter(document.getElementById('dashTasks'), 38);
+  animateCounter(document.getElementById('dashAccuracy'), 98, '%');
+  animateCounter(document.getElementById('dashTime'), 4.2, 'h');
+}, 600);
+
+// ── HELPERS ───────────────────────────────────────────────────────
+function getTime() {
+  return new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',hour12:false});
+}
+
+function showToast(msg, duration=4000) {
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  setTimeout(() => toastEl.classList.remove('show'), duration);
+}
+
+function setOrbState(state) {
+  const states = {
+    idle:       { label:'Click orb or mic button to start', dotColor:'rgba(255,255,255,0.3)', nav:'System Online',  surfaceClass:'',              navDotClass:'',      badge:'READY' },
+    connecting: { label:'Connecting to COLLEXA…',           dotColor:'#FFB347',               nav:'Connecting…',   surfaceClass:'state-thinking', navDotClass:'',      badge:'CONNECTING' },
+    listening:  { label:'Listening…',                       dotColor:'#00E5A8',               nav:'Listening',     surfaceClass:'state-listening',navDotClass:'active',badge:'LIVE' },
+    thinking:   { label:'COLLEXA is thinking…',             dotColor:'#6C63FF',               nav:'Processing',    surfaceClass:'state-thinking', navDotClass:'active',badge:'THINKING' },
+    speaking:   { label:'COLLEXA is speaking…',             dotColor:'#FFB347',               nav:'Speaking',      surfaceClass:'state-speaking', navDotClass:'active',badge:'SPEAKING' },
+    ended:      { label:'Call ended',                       dotColor:'rgba(255,255,255,0.3)', nav:'Call Ended',    surfaceClass:'',               navDotClass:'',      badge:'ENDED' },
+    error:      { label:'Error — check console',            dotColor:'#FF5F6D',               nav:'Error',         surfaceClass:'state-error',    navDotClass:'error', badge:'ERROR' },
+  };
+  const s = states[state] || states.idle;
+  orbSurface.className = 'orb-surface ' + s.surfaceClass;
+  stateTextEl.textContent = s.label;
+  stateDot.style.background = s.dotColor;
+  stateDot.style.boxShadow  = '0 0 8px ' + s.dotColor;
+  navStatus.textContent = s.nav;
+  navDot.className = 'status-dot ' + s.navDotClass;
+  chatBadge.textContent = s.badge;
+}
+
+// ── TIMER ─────────────────────────────────────────────────────────
+function startTimer() {
+  callSeconds = 0;
+  callTimer.classList.add('visible');
+  timerInterval = setInterval(() => {
+    callSeconds++;
+    const m = String(Math.floor(callSeconds/60)).padStart(2,'0');
+    const s = String(callSeconds%60).padStart(2,'0');
+    callTimer.textContent = `${m}:${s}`;
+  }, 1000);
+}
+function stopTimer() {
+  clearInterval(timerInterval);
+  callTimer.classList.remove('visible');
+}
+
+// ── LIVE TRANSCRIPT ENGINE ─────────────────────────────────────────────
+// Simple counter-based approach: nPerm tracks how many entries are in DOM
+// as permanent bubbles. One live bubble (liveEl/liveRole/liveTN) is kept
+// for the current in-progress utterance.
+//
+// This is robust across ALL exchanges — no index-mismatch possible.
+
+let nPerm    = 0;     // entries [0..nPerm-1] committed as permanent bubbles
+let liveEl   = null;  // current live bubble wrap element
+let liveRole = null;  // 'user' | 'agent'
+let liveTN   = null;  // <span class="live-text"> textNode for fast updates
+
+function syncTranscript(transcript) {
+  try {
+    if (!Array.isArray(transcript) || transcript.length === 0) return;
+    lastTranscript = transcript;
+    const n = transcript.length;
+
+    // ── Phase 1: commit any newly-finalized entries (all except last) ────
+    for (let i = nPerm; i < n - 1; i++) {
+      const entry = transcript[i];
+      const text  = getEntryText(entry);
+      if (!text) { nPerm++; continue; }
+
+      if (liveEl && liveRole === entry.role) {
+        // Live bubble IS this entry → update its final text then freeze it
+        if (liveTN) liveTN.textContent = text;
+        _freezeLive();
+      } else {
+        // Different speaker or no live bubble → freeze any open bubble + add perm
+        if (liveEl) _freezeLive();
+        _addPerm(text, entry.role);
+      }
+      nPerm++;
+    }
+
+    // ── Phase 2: update or create the live bubble for the last entry ─────
+    const last     = transcript[n - 1];
+    const liveText = getEntryText(last);
+    if (!liveText) return;
+
+    if (liveEl && liveRole === last.role) {
+      // Same speaker — update text node directly (zero DOM overhead)
+      if (liveTN) liveTN.textContent = liveText;
+    } else {
+      if (liveEl) _freezeLive();
+      _createLive(last.role, liveText);
+    }
+
+    // ── Phase 3: bottom bar + scroll ─────────────────────────────────────
+    chatInput.value = `${last.role === 'user' ? '🎤 You' : '🤖 COLLEXA'}: ${liveText}`;
+    _scrollToBottom();
+
+  } catch (err) {
+    console.error('[COLLEXA syncTranscript]', err);
+  }
+}
+
+/** Extract text — handles both content string and words[] array */
+function getEntryText(entry) {
+  if (!entry) return '';
+  if (entry.content && entry.content.trim()) return entry.content.trim();
+  if (Array.isArray(entry.words) && entry.words.length > 0)
+    return entry.words.map(w => (typeof w === 'string' ? w : w.word || '')).join(' ').trim();
+  return '';
+}
+
+/** Create a pulsing "live" bubble that updates in-place */
+function _createLive(role, text) {
+  const isAgent = role === 'agent';
+  const wrap = document.createElement('div');
+  wrap.className = `bubble-wrap ${isAgent ? 'ai' : 'user'}`;
+
+  const sender = document.createElement('span');
+  sender.className = 'bubble-sender';
+  sender.textContent = isAgent ? 'COLLEXA' : 'You';
+
+  const bubbleDiv = document.createElement('div');
+  bubbleDiv.className = `bubble ${isAgent ? 'live-ai' : 'live-user'}`;
+
+  const tn = document.createElement('span');
+  tn.className = 'live-text';
+  tn.textContent = text;
+
+  const dot = document.createElement('span');
+  dot.className = 'live-dot';
+
+  bubbleDiv.appendChild(tn);
+  bubbleDiv.appendChild(dot);
+
+  const timeSpan = document.createElement('span');
+  timeSpan.className = 'bubble-time';
+
+  wrap.appendChild(sender);
+  wrap.appendChild(bubbleDiv);
+  wrap.appendChild(timeSpan);
+  chatMessages.insertBefore(wrap, typingWrap);
+  _scrollToBottom();
+
+  liveEl   = wrap;
+  liveRole = role;
+  liveTN   = tn;
+}
+
+/** Freeze the current live bubble into a permanent one */
+function _freezeLive() {
+  if (!liveEl) return;
+  const isAgent  = liveRole === 'agent';
+  const dot      = liveEl.querySelector('.live-dot');
+  const bubbleEl = liveEl.querySelector('.bubble');
+  const timeEl   = liveEl.querySelector('.bubble-time');
+  if (dot)      dot.remove();
+  if (bubbleEl) bubbleEl.className = `bubble ${isAgent ? 'ai' : 'user'}`;
+  if (timeEl)   timeEl.textContent = getTime();
+  liveEl   = null;
+  liveRole = null;
+  liveTN   = null;
+}
+
+/** Add a permanent (already complete) bubble */
+function _addPerm(text, role) {
+  const isAgent = role === 'agent';
+  const wrap = document.createElement('div');
+  wrap.className = `bubble-wrap ${isAgent ? 'ai' : 'user'}`;
+  const sender = document.createElement('span');
+  sender.className = 'bubble-sender';
+  sender.textContent = isAgent ? 'COLLEXA' : 'You';
+  const bubbleDiv = document.createElement('div');
+  bubbleDiv.className = `bubble ${isAgent ? 'ai' : 'user'}`;
+  bubbleDiv.textContent = text;
+  const timeSpan = document.createElement('span');
+  timeSpan.className = 'bubble-time';
+  timeSpan.textContent = getTime();
+  wrap.appendChild(sender);
+  wrap.appendChild(bubbleDiv);
+  wrap.appendChild(timeSpan);
+  chatMessages.insertBefore(wrap, typingWrap);
+  _scrollToBottom();
+}
+
+// Public aliases used by call_started / call_ended messages
+function addBubble(text, role)         { _addPerm(text, role); }
+function addPermBubble(text, role)     { _addPerm(text, role); }
+function makePermanentBubble(t, role)  { _addPerm(t, role); }
+function makeLiveBubble(role, text)    { _createLive(role, text); }
+
+function resetTranscriptState() {
+  _freezeLive();          // finalize any open live bubble
+  nPerm         = 0;
+  lastTranscript = [];
+}
+
+/** Reliably scroll the chat panel to the bottom after DOM is painted */
+function _scrollToBottom() {
+  // Double rAF: first frame lets browser compute layout, second actually scrolls
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+      // Also scroll last child into view as fallback
+      const last = chatMessages.lastElementChild;
+      if (last && last !== typingWrap) {
+        last.scrollIntoView({ block: 'end', behavior: 'smooth' });
+      }
+    });
+  });
+}
+
+function showTyping(show) {
+  typingWrap.style.display = show ? 'flex' : 'none';
+  _scrollToBottom();
+}
+
+// ── START CALL ────────────────────────────────────────────────────
+async function startCall() {
+  if (isCallActive) return;
+
+  mainBtn.disabled = true;
+  setOrbState('connecting');
+
+  try {
+    // 1. Create web call session on our backend
+    const resp = await fetch(`${BASE_URL}/create-web-call`, { method: 'POST' });
+    if (!resp.ok) {
+      const err = await resp.json();
+      throw new Error(err.error || `HTTP ${resp.status}: ${resp.statusText}`);
+    }
+    const data = await resp.json();
+    const accessToken = data.access_token;
+    if (!accessToken) throw new Error('No access token returned from server');
+
+    // 2. Init Retell Web SDK
+    retellClient = new RetellWebClient();
+    resetTranscriptState();
+
+    // ── EVENT HANDLERS ────────────────────────────────────────────
+    retellClient.on('call_started', () => {
+      isCallActive = true;
+      mainBtn.disabled  = false;
+      mainBtn.textContent = '⏹';
+      mainBtn.classList.add('end-call');
+      mainBtn.title = 'End voice call';
+      muteBtn.disabled = false;
+      endBtn.disabled  = false;
+      setOrbState('listening');
+      startTimer();
+      addBubble('✓ Voice call connected — I\'m listening!', 'agent');
+    });
+
+    retellClient.on('call_ended', () => {
+      handleCallEnded();
+    });
+
+    retellClient.on('agent_start_talking', () => {
+      setOrbState('speaking');
+      showTyping(false);
+    });
+
+    retellClient.on('agent_stop_talking', () => {
+      setOrbState('listening');
+    });
+
+    retellClient.on('update', (update) => {
+      // Handle both {transcript:[...]} and direct array formats
+      const tr = Array.isArray(update) ? update
+               : (update && update.transcript) ? update.transcript
+               : null;
+      if (tr && tr.length > 0) {
+        const last = tr[tr.length - 1];
+        if (last.role === 'user') {
+          setOrbState('listening');
+          showTyping(false);
+        }
+        syncTranscript(tr);
+      }
+    });
+
+    // Some Retell SDK versions fire 'transcript' instead of 'update'
+    retellClient.on('transcript', (data) => {
+      const tr = Array.isArray(data) ? data
+               : (data && data.transcript) ? data.transcript
+               : null;
+      if (tr && tr.length > 0) syncTranscript(tr);
+    });
+
+    retellClient.on('error', (error) => {
+      console.error('Retell error:', error);
+      showToast(`⚠️ Error: ${error.message || 'Connection issue'}`);
+      setOrbState('error');
+      handleCallEnded(true);
+    });
+
+    // 3. Start the browser voice call
+    await retellClient.startCall({ accessToken });
+
+  } catch (err) {
+    console.error('startCall error:', err);
+    showToast(`❌ Failed to start call: ${err.message}`);
+    setOrbState('error');
+    mainBtn.disabled  = false;
+    mainBtn.textContent = '🎤';
+    mainBtn.classList.remove('end-call');
+    mainBtn.title = 'Start voice call';
+    setTimeout(() => setOrbState('idle'), 3000);
+  }
+}
+
+// ── END CALL ──────────────────────────────────────────────────────
+function stopCall() {
+  if (retellClient) {
+    try { retellClient.stopCall(); } catch(_) {}
+  }
+  handleCallEnded();
+}
+
+function handleCallEnded(isError=false) {
+  isCallActive = false;
+  retellClient  = null;
+
+  mainBtn.disabled   = false;
+  mainBtn.textContent = '🎤';
+  mainBtn.classList.remove('end-call');
+  mainBtn.title = 'Start voice call';
+  muteBtn.disabled  = true;
+  muteBtn.classList.remove('active-mute');
+  endBtn.disabled   = true;
+  isMuted = false;
+
+  stopTimer();
+  showTyping(false);
+  resetTranscriptState();
+  chatInput.value = '';
+  chatInput.placeholder = 'Live transcript will appear here…';
+
+  if (!isError) {
+    setOrbState('ended');
+    makePermanentBubble('Call ended. Click the mic to start a new conversation.', 'agent');
+    setTimeout(() => setOrbState('idle'), 4000);
+  } else {
+    setTimeout(() => setOrbState('idle'), 4000);
+  }
+}
+
+// ── MUTE ─────────────────────────────────────────────────────────
+function toggleMute() {
+  if (!retellClient || !isCallActive) return;
+  isMuted = !isMuted;
+  retellClient.mute(isMuted);
+  muteBtn.classList.toggle('active-mute', isMuted);
+  muteBtn.title = isMuted ? 'Unmute microphone' : 'Mute microphone';
+  const wc = document.getElementById('waveformContainer');
+  wc.classList.toggle('muted', isMuted);
+  if (isMuted) {
+    stateTextEl.textContent = '🔇 Muted';
+  } else {
+    setOrbState('listening');
+  }
+}
+
+// ── TOGGLE (ORB / MAIN BTN) ──────────────────────────────────────
+function toggleCall() {
+  if (isCallActive) { stopCall(); } else { startCall(); }
+}
+
+// ── BIND EVENTS ───────────────────────────────────────────────────
+mainBtn.addEventListener('click', toggleCall);
+document.getElementById('orbStage').addEventListener('click', toggleCall);
+document.getElementById('orbStage').addEventListener('keydown', e => {
+  if (e.key === 'Enter' || e.key === ' ') toggleCall();
+});
+endBtn.addEventListener('click', stopCall);
+muteBtn.addEventListener('click', toggleMute);
+
+// ── QUICK ACTION BUTTONS ──────────────────────────────────────────
+const QA_PHRASES = {
+  'Admission Requirements': 'What are the admission requirements?',
+  'Course Fees'           : 'What are the course fees?',
+  'Office Hours'          : 'What are the office hours?',
+  'College Location'      : 'Where is the college located?',
+  'Available Courses'     : 'What courses do you offer?',
+  'Talk to Staff'         : 'I would like to talk to a staff member.',
+};
+
+document.querySelectorAll('.qa-card').forEach(card => {
+  // Visual feedback on hover — show the phrase
+  const label  = (card.querySelector('.qa-label')?.textContent || '').trim();
+  const phrase = QA_PHRASES[label] || label;
+
+  card.addEventListener('click', async () => {
+    if (!isCallActive) {
+      // Start the call, then hint what to say
+      await startCall();
+      // Wait a moment for the call to connect, then show the hint
+      setTimeout(() => {
+        showToast(`💬 Now say: "${phrase}"`);
+        chatInput.value = `Try saying: "${phrase}"`;
+      }, 3500);
+    } else {
+      // Call already active — just show the phrase hint
+      showToast(`💬 Say: "${phrase}"`);
+      chatInput.value = `Say: "${phrase}"`;
+    }
+  });
+
+  // Show phrase on hover as title tooltip
+  card.title = `Say: "${phrase}"`;
+});
+
+// init
+setOrbState('idle');
+</script>
+</body>
+</html>

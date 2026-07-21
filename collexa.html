@@ -1,0 +1,1365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>COLLEXA — Your Intelligent AI Assistant</title>
+  <meta name="description" content="COLLEXA is a premium AI voice assistant that listens, thinks, and responds with human-like intelligence. Experience the future of AI interaction." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* ─────────────────────────────────────────
+       DESIGN TOKENS
+    ───────────────────────────────────────── */
+    :root {
+      --bg:          #0B1020;
+      --bg-2:        #0D1428;
+      --primary:     #6C63FF;
+      --primary-dim: rgba(108,99,255,0.15);
+      --secondary:   #00E5A8;
+      --secondary-dim: rgba(0,229,168,0.12);
+      --text:        #FFFFFF;
+      --text-muted:  rgba(255,255,255,0.45);
+      --text-sub:    rgba(255,255,255,0.65);
+      --glass:       rgba(255,255,255,0.06);
+      --glass-hover: rgba(255,255,255,0.10);
+      --border:      rgba(255,255,255,0.09);
+      --border-glow: rgba(108,99,255,0.35);
+      --radius-sm:   10px;
+      --radius-md:   16px;
+      --radius-lg:   24px;
+      --radius-xl:   32px;
+      --shadow-glow: 0 0 60px rgba(108,99,255,0.25), 0 0 120px rgba(108,99,255,0.10);
+      --shadow-card: 0 8px 32px rgba(0,0,0,0.4);
+      --transition:  0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* ─────────────────────────────────────────
+       RESET & BASE
+    ───────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ─────────────────────────────────────────
+       ANIMATED BACKGROUND MESH
+    ───────────────────────────────────────── */
+    .bg-mesh {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .bg-mesh::before {
+      content: '';
+      position: absolute;
+      width: 700px; height: 700px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(108,99,255,0.13) 0%, transparent 70%);
+      top: -200px; left: -150px;
+      animation: driftA 18s ease-in-out infinite alternate;
+    }
+    .bg-mesh::after {
+      content: '';
+      position: absolute;
+      width: 600px; height: 600px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(0,229,168,0.09) 0%, transparent 70%);
+      bottom: -150px; right: -100px;
+      animation: driftB 22s ease-in-out infinite alternate;
+    }
+    @keyframes driftA {
+      from { transform: translate(0,0) scale(1); }
+      to   { transform: translate(80px, 60px) scale(1.15); }
+    }
+    @keyframes driftB {
+      from { transform: translate(0,0) scale(1); }
+      to   { transform: translate(-60px, -80px) scale(1.2); }
+    }
+
+    /* ─────────────────────────────────────────
+       PARTICLE CANVAS
+    ───────────────────────────────────────── */
+    #particleCanvas {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0.6;
+    }
+
+    /* ─────────────────────────────────────────
+       APP WRAPPER
+    ───────────────────────────────────────── */
+    .app {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-rows: 64px 1fr;
+      min-height: 100vh;
+    }
+
+    /* ─────────────────────────────────────────
+       TOP NAVIGATION
+    ───────────────────────────────────────── */
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 32px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(11,16,32,0.7);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .nav-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .nav-logo-icon {
+      width: 32px; height: 32px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px;
+      box-shadow: 0 0 20px rgba(108,99,255,0.5);
+      animation: logoPulse 3s ease-in-out infinite;
+    }
+    @keyframes logoPulse {
+      0%, 100% { box-shadow: 0 0 20px rgba(108,99,255,0.5); }
+      50%       { box-shadow: 0 0 35px rgba(108,99,255,0.85), 0 0 60px rgba(0,229,168,0.25); }
+    }
+    .nav-logo-text {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      background: linear-gradient(90deg, #fff 30%, var(--secondary) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .nav-center {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .status-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--secondary);
+      box-shadow: 0 0 10px var(--secondary);
+      animation: blink 2s ease-in-out infinite;
+    }
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.3; }
+    }
+    .status-label {
+      font-size: 12px;
+      color: var(--text-sub);
+      font-weight: 500;
+      letter-spacing: 0.04em;
+    }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .nav-icon-btn {
+      width: 36px; height: 36px;
+      border-radius: 10px;
+      background: var(--glass);
+      border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      transition: var(--transition);
+      color: var(--text-muted);
+    }
+    .nav-icon-btn:hover {
+      background: var(--glass-hover);
+      color: var(--text);
+      border-color: rgba(108,99,255,0.4);
+      transform: translateY(-1px);
+    }
+    .nav-avatar {
+      width: 34px; height: 34px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 2px solid rgba(108,99,255,0.4);
+      transition: var(--transition);
+      letter-spacing: 0.05em;
+    }
+    .nav-avatar:hover {
+      border-color: var(--primary);
+      box-shadow: 0 0 20px rgba(108,99,255,0.4);
+      transform: scale(1.05);
+    }
+
+    /* ─────────────────────────────────────────
+       MAIN LAYOUT
+    ───────────────────────────────────────── */
+    .main {
+      display: grid;
+      grid-template-columns: 1fr 360px;
+      gap: 0;
+      height: calc(100vh - 64px);
+      overflow: hidden;
+    }
+
+    /* ─────────────────────────────────────────
+       LEFT PANEL
+    ───────────────────────────────────────── */
+    .left-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 32px 40px;
+      gap: 32px;
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+    .left-panel::-webkit-scrollbar { display: none; }
+
+    /* ─────────────────────────────────────────
+       HERO — ORB SECTION
+    ───────────────────────────────────────── */
+    .hero {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+      width: 100%;
+    }
+
+    .hero-title-block {
+      text-align: center;
+    }
+    .hero-brand {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.22em;
+      color: var(--secondary);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+      opacity: 0;
+      animation: fadeUp 0.8s 0.2s forwards;
+    }
+    .hero-name {
+      font-size: clamp(38px, 5vw, 56px);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.05;
+      background: linear-gradient(135deg, #fff 0%, rgba(255,255,255,0.75) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      opacity: 0;
+      animation: fadeUp 0.8s 0.35s forwards;
+    }
+    .hero-sub {
+      font-size: 15px;
+      color: var(--text-muted);
+      font-weight: 400;
+      margin-top: 6px;
+      letter-spacing: 0.02em;
+      opacity: 0;
+      animation: fadeUp 0.8s 0.5s forwards;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ─── ORB ─── */
+    .orb-stage {
+      position: relative;
+      width: 280px; height: 280px;
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0;
+      animation: fadeUp 1s 0.6s forwards;
+    }
+
+    /* Outer particle ring */
+    .orb-ring {
+      position: absolute;
+      border-radius: 50%;
+      border: 1px solid transparent;
+    }
+    .orb-ring-1 {
+      width: 100%; height: 100%;
+      border-color: rgba(108,99,255,0.2);
+      animation: spinRing 12s linear infinite;
+    }
+    .orb-ring-2 {
+      width: 85%; height: 85%;
+      border-color: rgba(0,229,168,0.15);
+      animation: spinRing 8s linear infinite reverse;
+    }
+    .orb-ring-3 {
+      width: 70%; height: 70%;
+      border-color: rgba(108,99,255,0.12);
+      animation: spinRing 16s linear infinite;
+    }
+    @keyframes spinRing {
+      from { transform: rotate(0deg); }
+      to   { transform: rotate(360deg); }
+    }
+
+    /* Ring tick marks */
+    .orb-ring-1::before, .orb-ring-2::before, .orb-ring-3::before {
+      content: '';
+      position: absolute;
+      top: -3px; left: 50%;
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      transform: translateX(-50%);
+    }
+    .orb-ring-1::before { background: var(--primary); box-shadow: 0 0 10px var(--primary); }
+    .orb-ring-2::before { background: var(--secondary); box-shadow: 0 0 10px var(--secondary); }
+    .orb-ring-3::before { background: rgba(255,255,255,0.6); }
+
+    /* Core orb */
+    .orb-core {
+      position: relative;
+      width: 160px; height: 160px;
+      border-radius: 50%;
+      cursor: pointer;
+      transition: transform 0.3s ease;
+    }
+    .orb-core:hover { transform: scale(1.04); }
+
+    .orb-glow-layer {
+      position: absolute;
+      inset: -30px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(108,99,255,0.25) 0%, transparent 70%);
+      animation: glowPulse 3s ease-in-out infinite;
+    }
+    .orb-glow-outer {
+      position: absolute;
+      inset: -60px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(108,99,255,0.08) 0%, transparent 65%);
+      animation: glowPulse 3s ease-in-out infinite 0.5s;
+    }
+    @keyframes glowPulse {
+      0%, 100% { opacity: 0.7; transform: scale(1); }
+      50%       { opacity: 1;   transform: scale(1.08); }
+    }
+
+    .orb-surface {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: linear-gradient(145deg,
+        rgba(108,99,255,0.9) 0%,
+        rgba(80,60,255,0.8) 35%,
+        rgba(0,180,130,0.5) 70%,
+        rgba(108,99,255,0.7) 100%
+      );
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,0.25),
+        inset 0 -1px 0 rgba(0,0,0,0.3),
+        0 0 40px rgba(108,99,255,0.6),
+        0 0 80px rgba(108,99,255,0.2);
+      animation: orbBreath 4s ease-in-out infinite;
+    }
+    @keyframes orbBreath {
+      0%, 100% {
+        box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), inset 0 -1px 0 rgba(0,0,0,0.3),
+          0 0 40px rgba(108,99,255,0.6), 0 0 80px rgba(108,99,255,0.2);
+      }
+      50% {
+        box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), inset 0 -1px 0 rgba(0,0,0,0.3),
+          0 0 60px rgba(108,99,255,0.85), 0 0 120px rgba(108,99,255,0.35),
+          0 0 180px rgba(0,229,168,0.1);
+      }
+    }
+
+    .orb-shimmer {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: conic-gradient(
+        from 0deg,
+        transparent 0%,
+        rgba(255,255,255,0.07) 15%,
+        transparent 30%,
+        rgba(255,255,255,0.04) 60%,
+        transparent 80%
+      );
+      animation: shimmerSpin 6s linear infinite;
+    }
+    @keyframes shimmerSpin {
+      from { transform: rotate(0deg); }
+      to   { transform: rotate(360deg); }
+    }
+
+    .orb-inner-dot {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .orb-inner-dot::after {
+      content: '';
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.2);
+      backdrop-filter: blur(4px);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.4);
+      animation: innerPulse 2s ease-in-out infinite;
+    }
+    @keyframes innerPulse {
+      0%, 100% { transform: scale(1); opacity: 0.8; }
+      50%       { transform: scale(1.3); opacity: 1; }
+    }
+
+    /* ── STATE LABEL ── */
+    .state-label {
+      text-align: center;
+    }
+    .state-text {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--text-sub);
+      letter-spacing: 0.04em;
+      min-height: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .state-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--secondary);
+      animation: blink 1.2s ease-in-out infinite;
+    }
+
+    /* ─── WAVEFORM ─── */
+    .waveform-container {
+      width: 100%;
+      max-width: 420px;
+      height: 56px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 0 12px;
+    }
+    .wave-bar {
+      flex: 1;
+      max-width: 5px;
+      border-radius: 99px;
+      background: linear-gradient(to top, var(--primary), var(--secondary));
+      min-height: 3px;
+      transition: height 0.1s ease;
+      animation: waveAnim var(--dur, 0.8s) ease-in-out infinite alternate;
+      animation-delay: var(--delay, 0s);
+    }
+    @keyframes waveAnim {
+      from { height: 4px; }
+      to   { height: var(--max, 30px); }
+    }
+
+    /* ─── CONTROL BUTTONS ─── */
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .ctrl-btn {
+      width: 44px; height: 44px;
+      border-radius: 14px;
+      background: var(--glass);
+      border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      transition: var(--transition);
+      color: var(--text-muted);
+    }
+    .ctrl-btn:hover {
+      background: var(--glass-hover);
+      color: var(--text);
+      border-color: rgba(108,99,255,0.4);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(108,99,255,0.15);
+    }
+    .ctrl-btn-primary {
+      width: 64px; height: 64px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, var(--primary), #4f46e5);
+      border: none;
+      color: #fff;
+      box-shadow: 0 0 30px rgba(108,99,255,0.5), 0 8px 24px rgba(0,0,0,0.3);
+      animation: btnPulse 3s ease-in-out infinite;
+    }
+    @keyframes btnPulse {
+      0%, 100% { box-shadow: 0 0 30px rgba(108,99,255,0.5), 0 8px 24px rgba(0,0,0,0.3); }
+      50%       { box-shadow: 0 0 50px rgba(108,99,255,0.8), 0 8px 32px rgba(0,0,0,0.4), 0 0 80px rgba(0,229,168,0.15); }
+    }
+    .ctrl-btn-primary:hover {
+      transform: translateY(-3px) scale(1.04);
+      box-shadow: 0 0 60px rgba(108,99,255,0.9), 0 12px 32px rgba(0,0,0,0.4);
+    }
+
+    /* ─── QUICK ACTIONS ─── */
+    .section-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      align-self: flex-start;
+      width: 100%;
+    }
+    .quick-actions {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      width: 100%;
+    }
+    .qa-card {
+      padding: 16px 14px;
+      border-radius: var(--radius-md);
+      background: var(--glass);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: var(--transition);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: relative;
+      overflow: hidden;
+    }
+    .qa-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 2px;
+      background: linear-gradient(90deg, var(--primary), var(--secondary));
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .qa-card:hover {
+      background: var(--glass-hover);
+      border-color: rgba(108,99,255,0.35);
+      transform: translateY(-3px);
+      box-shadow: 0 12px 32px rgba(0,0,0,0.3), 0 0 0 1px rgba(108,99,255,0.15);
+    }
+    .qa-card:hover::before { opacity: 1; }
+    .qa-icon {
+      width: 34px; height: 34px;
+      border-radius: 10px;
+      background: var(--primary-dim);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px;
+      transition: var(--transition);
+    }
+    .qa-card:hover .qa-icon {
+      background: rgba(108,99,255,0.25);
+      transform: scale(1.1);
+    }
+    .qa-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-sub);
+      line-height: 1.3;
+    }
+
+    /* ─── DASHBOARD CARDS ─── */
+    .dashboard {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      width: 100%;
+    }
+    .dash-card {
+      padding: 18px 16px;
+      border-radius: var(--radius-md);
+      background: var(--glass);
+      border: 1px solid var(--border);
+      transition: var(--transition);
+      cursor: default;
+    }
+    .dash-card:hover {
+      background: var(--glass-hover);
+      border-color: rgba(108,99,255,0.25);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+    }
+    .dash-value {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      background: linear-gradient(135deg, #fff 0%, var(--secondary) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 4px;
+    }
+    .dash-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 500;
+      line-height: 1.4;
+    }
+    .dash-delta {
+      font-size: 11px;
+      color: var(--secondary);
+      font-weight: 500;
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    /* ─────────────────────────────────────────
+       RIGHT PANEL — CONVERSATION
+    ───────────────────────────────────────── */
+    .right-panel {
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      background: rgba(11,16,32,0.5);
+      backdrop-filter: blur(12px);
+    }
+
+    .chat-header {
+      padding: 20px 22px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .chat-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-sub);
+      letter-spacing: 0.03em;
+    }
+    .chat-badge {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 99px;
+      background: var(--secondary-dim);
+      color: var(--secondary);
+      border: 1px solid rgba(0,229,168,0.2);
+      letter-spacing: 0.08em;
+    }
+
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(108,99,255,0.3) transparent;
+    }
+    .chat-messages::-webkit-scrollbar { width: 3px; }
+    .chat-messages::-webkit-scrollbar-track { background: transparent; }
+    .chat-messages::-webkit-scrollbar-thumb {
+      background: rgba(108,99,255,0.3);
+      border-radius: 99px;
+    }
+
+    /* ─── DATE DIVIDER ─── */
+    .chat-divider {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 10px;
+      color: var(--text-muted);
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .chat-divider::before, .chat-divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* ─── BUBBLE ─── */
+    .bubble-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      animation: bubbleIn 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    @keyframes bubbleIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.97); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .bubble-wrap.user { align-items: flex-end; }
+    .bubble-wrap.ai   { align-items: flex-start; }
+
+    .bubble-sender {
+      font-size: 10px;
+      color: var(--text-muted);
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      padding: 0 4px;
+    }
+    .bubble {
+      padding: 12px 16px;
+      border-radius: 18px;
+      font-size: 13px;
+      line-height: 1.55;
+      max-width: 88%;
+      font-weight: 400;
+    }
+    .bubble.user {
+      background: linear-gradient(135deg, var(--primary), #4f46e5);
+      color: #fff;
+      border-bottom-right-radius: 6px;
+      box-shadow: 0 4px 16px rgba(108,99,255,0.3);
+    }
+    .bubble.ai {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      color: var(--text-sub);
+      border-bottom-left-radius: 6px;
+    }
+    .bubble-time {
+      font-size: 10px;
+      color: var(--text-muted);
+      padding: 0 4px;
+    }
+
+    /* ─── TYPING INDICATOR ─── */
+    .typing-indicator {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 12px 16px;
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      border-bottom-left-radius: 6px;
+      width: fit-content;
+    }
+    .typing-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--primary);
+      animation: typingBounce 1.2s ease-in-out infinite;
+    }
+    .typing-dot:nth-child(2) { animation-delay: 0.2s; background: rgba(108,99,255,0.7); }
+    .typing-dot:nth-child(3) { animation-delay: 0.4s; background: rgba(108,99,255,0.45); }
+    @keyframes typingBounce {
+      0%, 60%, 100% { transform: translateY(0); }
+      30%           { transform: translateY(-6px); }
+    }
+
+    /* ─── CHAT INPUT ─── */
+    .chat-input-wrap {
+      padding: 16px 18px;
+      border-top: 1px solid var(--border);
+    }
+    .chat-input-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      transition: var(--transition);
+    }
+    .chat-input-box:focus-within {
+      border-color: rgba(108,99,255,0.5);
+      box-shadow: 0 0 0 3px rgba(108,99,255,0.08);
+    }
+    .chat-input {
+      flex: 1;
+      background: none;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 400;
+      placeholder-shown: color;
+    }
+    .chat-input::placeholder { color: var(--text-muted); }
+    .chat-send-btn {
+      width: 30px; height: 30px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, var(--primary), #4f46e5);
+      border: none;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      transition: var(--transition);
+      color: #fff;
+      flex-shrink: 0;
+    }
+    .chat-send-btn:hover {
+      transform: scale(1.1);
+      box-shadow: 0 4px 16px rgba(108,99,255,0.4);
+    }
+
+    /* ─────────────────────────────────────────
+       STATE CLASSES (JS toggled)
+    ───────────────────────────────────────── */
+    .orb-surface.state-listening {
+      animation: orbListening 1.5s ease-in-out infinite;
+      background: linear-gradient(145deg,
+        rgba(0,229,168,0.9) 0%,
+        rgba(0,180,140,0.8) 40%,
+        rgba(108,99,255,0.6) 100%
+      );
+    }
+    @keyframes orbListening {
+      0%, 100% { box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), 0 0 40px rgba(0,229,168,0.6), 0 0 80px rgba(0,229,168,0.2); }
+      50%       { box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), 0 0 70px rgba(0,229,168,0.9), 0 0 130px rgba(0,229,168,0.35); }
+    }
+    .orb-surface.state-speaking {
+      animation: orbSpeaking 0.6s ease-in-out infinite;
+      background: linear-gradient(145deg,
+        rgba(255,165,50,0.9) 0%,
+        rgba(255,100,100,0.7) 40%,
+        rgba(108,99,255,0.7) 100%
+      );
+    }
+    @keyframes orbSpeaking {
+      0%, 100% { box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), 0 0 40px rgba(255,140,50,0.7), 0 0 80px rgba(255,100,80,0.2); transform: scale(1); }
+      50%       { box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), 0 0 70px rgba(255,140,50,1), 0 0 130px rgba(255,100,80,0.35); transform: scale(1.03); }
+    }
+    .orb-surface.state-thinking {
+      animation: orbThinking 2s ease-in-out infinite;
+      background: linear-gradient(145deg,
+        rgba(150,100,255,0.9) 0%,
+        rgba(80,50,200,0.8) 40%,
+        rgba(0,229,168,0.4) 100%
+      );
+    }
+    @keyframes orbThinking {
+      0%   { filter: hue-rotate(0deg); }
+      100% { filter: hue-rotate(360deg); }
+    }
+
+    /* ─────────────────────────────────────────
+       MISC / UTILITY
+    ───────────────────────────────────────── */
+    svg { display: block; flex-shrink: 0; }
+
+    /* responsive hide right panel on small screens */
+    @media (max-width: 900px) {
+      .main { grid-template-columns: 1fr; }
+      .right-panel { display: none; }
+      .quick-actions { grid-template-columns: repeat(2, 1fr); }
+      .dashboard { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 600px) {
+      .left-panel { padding: 24px 20px; }
+      .nav { padding: 0 20px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── BACKGROUND ── -->
+<div class="bg-mesh"></div>
+<canvas id="particleCanvas"></canvas>
+
+<!-- ── APP ── -->
+<div class="app">
+
+  <!-- NAV -->
+  <nav class="nav">
+    <div class="nav-logo">
+      <div class="nav-logo-icon" aria-hidden="true">✦</div>
+      <span class="nav-logo-text">COLLEXA</span>
+    </div>
+
+    <div class="nav-center">
+      <div class="status-dot"></div>
+      <span class="status-label" id="navStatus">System Online</span>
+    </div>
+
+    <div class="nav-right">
+      <!-- Notification -->
+      <button class="nav-icon-btn" id="notifBtn" title="Notifications" aria-label="Notifications">
+        <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+        </svg>
+      </button>
+      <!-- Settings -->
+      <button class="nav-icon-btn" id="settingsBtn" title="Settings" aria-label="Settings">
+        <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+      </button>
+      <!-- Profile -->
+      <div class="nav-avatar" id="profileBtn" title="Profile" role="button" tabindex="0" aria-label="User Profile">US</div>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- LEFT PANEL -->
+    <section class="left-panel" aria-label="COLLEXA voice interface">
+
+      <!-- HERO -->
+      <div class="hero">
+        <div class="hero-title-block">
+          <div class="hero-brand">AI Assistant</div>
+          <h1 class="hero-name">COLLEXA</h1>
+          <p class="hero-sub">Your Intelligent AI Assistant</p>
+        </div>
+
+        <!-- ORB -->
+        <div class="orb-stage" id="orbStage" role="button" tabindex="0"
+             aria-label="COLLEXA AI core. Click to toggle listening." title="Click to interact">
+          <!-- Rings -->
+          <div class="orb-ring orb-ring-1"></div>
+          <div class="orb-ring orb-ring-2"></div>
+          <div class="orb-ring orb-ring-3"></div>
+          <!-- Core -->
+          <div class="orb-core" id="orbCore">
+            <div class="orb-glow-outer"></div>
+            <div class="orb-glow-layer"></div>
+            <div class="orb-surface" id="orbSurface"></div>
+            <div class="orb-shimmer"></div>
+            <div class="orb-inner-dot"></div>
+          </div>
+        </div>
+
+        <!-- STATE LABEL -->
+        <div class="state-label" aria-live="polite">
+          <div class="state-text" id="stateText">
+            <div class="state-dot" id="stateDot"></div>
+            <span id="stateTextInner">Click orb to activate</span>
+          </div>
+        </div>
+
+        <!-- WAVEFORM -->
+        <div class="waveform-container" id="waveformContainer" aria-hidden="true"></div>
+
+        <!-- CONTROLS -->
+        <div class="controls">
+          <button class="ctrl-btn" id="muteBtn" title="Mute" aria-label="Mute">
+            <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+            </svg>
+          </button>
+
+          <button class="ctrl-btn ctrl-btn-primary" id="mainBtn" title="Activate COLLEXA" aria-label="Activate COLLEXA">
+            <svg width="26" height="26" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <circle cx="12" cy="12" r="4" fill="currentColor" opacity="0.9" />
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2z" opacity="0.4" />
+            </svg>
+          </button>
+
+          <button class="ctrl-btn" id="endBtn" title="End session" aria-label="End session">
+            <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- QUICK ACTIONS -->
+      <div class="section-label">Quick Actions</div>
+      <div class="quick-actions" id="quickActions">
+        <div class="qa-card" data-prompt="Schedule a meeting for tomorrow at 2 PM" role="button" tabindex="0">
+          <div class="qa-icon">📅</div>
+          <div class="qa-label">Schedule Meeting</div>
+        </div>
+        <div class="qa-card" data-prompt="I have a question for you" role="button" tabindex="0">
+          <div class="qa-icon">💬</div>
+          <div class="qa-label">Answer Questions</div>
+        </div>
+        <div class="qa-card" data-prompt="Summarize this content for me" role="button" tabindex="0">
+          <div class="qa-icon">📋</div>
+          <div class="qa-label">Summarize Content</div>
+        </div>
+        <div class="qa-card" data-prompt="Help me draft and send an email" role="button" tabindex="0">
+          <div class="qa-icon">✉️</div>
+          <div class="qa-label">Send Email</div>
+        </div>
+        <div class="qa-card" data-prompt="Research this topic for me" role="button" tabindex="0">
+          <div class="qa-icon">🔍</div>
+          <div class="qa-label">Research Topic</div>
+        </div>
+        <div class="qa-card" data-prompt="Automate this task for me" role="button" tabindex="0">
+          <div class="qa-icon">⚡</div>
+          <div class="qa-label">Automate Task</div>
+        </div>
+      </div>
+
+      <!-- DASHBOARD -->
+      <div class="section-label">Today's Overview</div>
+      <div class="dashboard">
+        <div class="dash-card">
+          <div class="dash-value" id="dashConv">24</div>
+          <div class="dash-label">Today's Conversations</div>
+          <div class="dash-delta">↑ 12% from yesterday</div>
+        </div>
+        <div class="dash-card">
+          <div class="dash-value" id="dashTasks">38</div>
+          <div class="dash-label">Tasks Completed</div>
+          <div class="dash-delta">↑ 8 new today</div>
+        </div>
+        <div class="dash-card">
+          <div class="dash-value" id="dashAccuracy">98%</div>
+          <div class="dash-label">Response Accuracy</div>
+          <div class="dash-delta">↑ 0.4% this week</div>
+        </div>
+        <div class="dash-card">
+          <div class="dash-value" id="dashTime">4.2h</div>
+          <div class="dash-label">Time Saved</div>
+          <div class="dash-delta">↑ 18% vs last week</div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- RIGHT PANEL — CHAT -->
+    <aside class="right-panel" aria-label="Conversation history">
+      <div class="chat-header">
+        <span class="chat-title">Conversation</span>
+        <span class="chat-badge">LIVE</span>
+      </div>
+
+      <div class="chat-messages" id="chatMessages">
+        <div class="chat-divider">Today</div>
+
+        <!-- AI greeting -->
+        <div class="bubble-wrap ai">
+          <span class="bubble-sender">COLLEXA</span>
+          <div class="bubble ai">
+            Hello! I'm COLLEXA, your intelligent AI assistant. I'm ready to help you with scheduling, research, tasks, and much more. How can I assist you today?
+          </div>
+          <span class="bubble-time">22:41</span>
+        </div>
+
+        <!-- User -->
+        <div class="bubble-wrap user">
+          <span class="bubble-sender">You</span>
+          <div class="bubble user">Can you schedule a team standup for tomorrow at 9 AM?</div>
+          <span class="bubble-time">22:42</span>
+        </div>
+
+        <!-- AI -->
+        <div class="bubble-wrap ai">
+          <span class="bubble-sender">COLLEXA</span>
+          <div class="bubble ai">
+            ✓ Done! I've scheduled your team standup for tomorrow at 9:00 AM. Calendar invites have been sent to all team members. Would you like me to add an agenda or any specific notes?
+          </div>
+          <span class="bubble-time">22:42</span>
+        </div>
+
+        <!-- User -->
+        <div class="bubble-wrap user">
+          <span class="bubble-sender">You</span>
+          <div class="bubble user">Summarize the Q4 sales report for me.</div>
+          <span class="bubble-time">22:44</span>
+        </div>
+
+        <!-- AI -->
+        <div class="bubble-wrap ai">
+          <span class="bubble-sender">COLLEXA</span>
+          <div class="bubble ai">
+            📊 Q4 Sales Summary:<br/><br/>
+            • Total Revenue: <strong style="color:#00E5A8">$2.4M</strong> (+18% YoY)<br/>
+            • Deals Closed: 142 (↑ from 118 in Q3)<br/>
+            • Avg. Deal Size: $16.9K<br/>
+            • Top Region: North America (42%)<br/><br/>
+            Outstanding quarter! Want me to generate a full presentation?
+          </div>
+          <span class="bubble-time">22:45</span>
+        </div>
+
+        <!-- Typing indicator -->
+        <div class="bubble-wrap ai" id="typingWrap" style="display:none">
+          <span class="bubble-sender">COLLEXA</span>
+          <div class="typing-indicator">
+            <div class="typing-dot"></div>
+            <div class="typing-dot"></div>
+            <div class="typing-dot"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="chat-input-wrap">
+        <form class="chat-input-box" id="chatForm" onsubmit="return false;">
+          <input class="chat-input" id="chatInput" type="text"
+            placeholder="Type a message or use voice…"
+            autocomplete="off" aria-label="Type a message" />
+          <button class="chat-send-btn" type="submit" id="sendBtn" aria-label="Send message">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7" />
+            </svg>
+          </button>
+        </form>
+      </div>
+    </aside>
+
+  </main>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+// PARTICLE SYSTEM
+// ═══════════════════════════════════════════════
+(function() {
+  const canvas = document.getElementById('particleCanvas');
+  const ctx = canvas.getContext('2d');
+  let W, H, particles = [], raf;
+
+  function resize() {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  const COLORS = ['rgba(108,99,255,', 'rgba(0,229,168,', 'rgba(255,255,255,'];
+  const N = 70;
+
+  function rand(a, b) { return a + Math.random() * (b - a); }
+
+  for (let i = 0; i < N; i++) {
+    particles.push({
+      x: rand(0, W), y: rand(0, H),
+      r: rand(0.8, 2.5),
+      vx: rand(-0.18, 0.18),
+      vy: rand(-0.25, -0.08),
+      alpha: rand(0.1, 0.45),
+      dAlpha: rand(0.001, 0.003),
+      color: COLORS[Math.floor(Math.random() * COLORS.length)],
+      life: rand(0, 1),
+    });
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    for (let p of particles) {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.life += p.dAlpha;
+      p.alpha = 0.15 + 0.35 * Math.sin(p.life * Math.PI);
+      if (p.y < -10) { p.y = H + 5; p.x = rand(0, W); }
+      if (p.x < -10) p.x = W + 5;
+      if (p.x > W + 10) p.x = -5;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = p.color + p.alpha + ')';
+      ctx.fill();
+    }
+    raf = requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ═══════════════════════════════════════════════
+// WAVEFORM BARS
+// ═══════════════════════════════════════════════
+(function() {
+  const container = document.getElementById('waveformContainer');
+  const NUM = 52;
+  for (let i = 0; i < NUM; i++) {
+    const bar = document.createElement('div');
+    bar.className = 'wave-bar';
+    const maxH = 6 + Math.sin((i / NUM) * Math.PI) * 36 + Math.random() * 10;
+    bar.style.setProperty('--max', maxH + 'px');
+    bar.style.setProperty('--dur', (0.5 + Math.random() * 0.7) + 's');
+    bar.style.setProperty('--delay', (Math.random() * 0.6) + 's');
+    container.appendChild(bar);
+  }
+})();
+
+// ═══════════════════════════════════════════════
+// ORB STATE MACHINE
+// ═══════════════════════════════════════════════
+const STATES = {
+  idle:      { label: 'Click orb to activate', dotColor: 'rgba(255,255,255,0.3)',  navStatus: 'System Online',    surface: '' },
+  listening: { label: 'Listening…',             dotColor: '#00E5A8',               navStatus: 'Listening',        surface: 'state-listening' },
+  thinking:  { label: 'Thinking…',              dotColor: '#6C63FF',               navStatus: 'Processing',       surface: 'state-thinking'  },
+  speaking:  { label: 'Speaking…',              dotColor: '#FFB347',               navStatus: 'Responding',       surface: 'state-speaking'  },
+};
+
+let currentState = 'idle';
+let stateTimer = null;
+
+const orbSurface = document.getElementById('orbSurface');
+const stateTextEl = document.getElementById('stateTextInner');
+const stateDot = document.getElementById('stateDot');
+const navStatus = document.getElementById('navStatus');
+
+function applyState(name) {
+  const s = STATES[name];
+  currentState = name;
+  orbSurface.className = 'orb-surface ' + s.surface;
+  stateTextEl.textContent = s.label;
+  stateDot.style.background = s.dotColor;
+  stateDot.style.boxShadow = '0 0 8px ' + s.dotColor;
+  navStatus.textContent = s.navStatus;
+}
+
+function cycleInteraction() {
+  if (currentState !== 'idle') {
+    applyState('idle');
+    clearTimeout(stateTimer);
+    return;
+  }
+  applyState('listening');
+  stateTimer = setTimeout(() => {
+    applyState('thinking');
+    stateTimer = setTimeout(() => {
+      applyState('speaking');
+      stateTimer = setTimeout(() => {
+        applyState('idle');
+      }, 3200);
+    }, 2000);
+  }, 3000);
+}
+
+document.getElementById('orbStage').addEventListener('click', cycleInteraction);
+document.getElementById('orbStage').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') cycleInteraction(); });
+document.getElementById('mainBtn').addEventListener('click', cycleInteraction);
+document.getElementById('endBtn').addEventListener('click', () => { applyState('idle'); clearTimeout(stateTimer); });
+
+// ═══════════════════════════════════════════════
+// CHAT SYSTEM
+// ═══════════════════════════════════════════════
+const chatMessages = document.getElementById('chatMessages');
+const chatInput   = document.getElementById('chatInput');
+const typingWrap  = document.getElementById('typingWrap');
+
+const AI_RESPONSES = [
+  "I'm on it! Processing your request right now…",
+  "Great choice! I'll handle that for you immediately. ✓",
+  "Absolutely! I've noted that and will take care of it.",
+  "Done! I've completed that task. Is there anything else you need?",
+  "Understood. I'm analyzing the information and will have a response shortly.",
+  "I've scheduled that for you. You'll receive a confirmation shortly.",
+  "Excellent! I've researched that topic. Here's a brief summary — would you like more details?",
+  "Task automated successfully. You'll save approximately 45 minutes with this workflow.",
+];
+
+function getTime() {
+  return new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
+}
+
+function addBubble(text, isUser, delayMs = 0) {
+  return new Promise(resolve => {
+    setTimeout(() => {
+      const wrap = document.createElement('div');
+      wrap.className = 'bubble-wrap ' + (isUser ? 'user' : 'ai');
+      wrap.innerHTML = `
+        <span class="bubble-sender">${isUser ? 'You' : 'COLLEXA'}</span>
+        <div class="bubble ${isUser ? 'user' : 'ai'}">${text}</div>
+        <span class="bubble-time">${getTime()}</span>
+      `;
+      chatMessages.insertBefore(wrap, typingWrap);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+      resolve();
+    }, delayMs);
+  });
+}
+
+function showTyping(show) {
+  typingWrap.style.display = show ? 'flex' : 'none';
+  if (show) chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+async function sendMessage(text) {
+  if (!text.trim()) return;
+  chatInput.value = '';
+  await addBubble(text, true);
+  showTyping(true);
+
+  // Trigger COLLEXA state
+  applyState('thinking');
+  const delay = 1400 + Math.random() * 800;
+
+  setTimeout(async () => {
+    showTyping(false);
+    applyState('speaking');
+    const resp = AI_RESPONSES[Math.floor(Math.random() * AI_RESPONSES.length)];
+    await addBubble(resp, false);
+    setTimeout(() => applyState('idle'), 2500);
+  }, delay);
+}
+
+document.getElementById('chatForm').addEventListener('submit', () => sendMessage(chatInput.value));
+
+// Quick action cards
+document.getElementById('quickActions').addEventListener('click', e => {
+  const card = e.target.closest('.qa-card');
+  if (card) sendMessage(card.dataset.prompt);
+});
+document.getElementById('quickActions').addEventListener('keydown', e => {
+  if (e.key === 'Enter' || e.key === ' ') {
+    const card = e.target.closest('.qa-card');
+    if (card) sendMessage(card.dataset.prompt);
+  }
+});
+
+// ═══════════════════════════════════════════════
+// ANIMATED COUNTERS
+// ═══════════════════════════════════════════════
+function animateCounter(el, target, suffix = '') {
+  let start = 0;
+  const duration = 1800;
+  const step = 16;
+  const increment = target / (duration / step);
+  function tick() {
+    start = Math.min(start + increment, target);
+    el.textContent = (suffix === '%')
+      ? Math.floor(start) + '%'
+      : (suffix === 'h')
+        ? start.toFixed(1) + 'h'
+        : Math.floor(start).toString();
+    if (start < target) setTimeout(tick, step);
+  }
+  tick();
+}
+
+setTimeout(() => {
+  animateCounter(document.getElementById('dashConv'),     24);
+  animateCounter(document.getElementById('dashTasks'),    38);
+  animateCounter(document.getElementById('dashAccuracy'), 98, '%');
+  animateCounter(document.getElementById('dashTime'),     4.2, 'h');
+}, 600);
+</script>
+</body>
+</html>

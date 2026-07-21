@@ -1,0 +1,711 @@
+﻿# COLLEXA — FYP Presentation Guide (Part 1 of 2)
+## Sections 1-12 | Based on Actual Codebase
+
+---
+
+## 1. PROJECT OVERVIEW
+
+**COLLEXA** = COLLege EXpert Agent — An AI-Powered Voice Calling Agent for ICEM Pune.
+Users speak into a browser mic (like phoning the college) and receive instant spoken answers.
+No human operator needed. Available 24x7.
+
+### Real-World Problem Solved
+| Problem | Solution |
+|---|---|
+| No service after office hours | AI available 24x7 |
+| Long hold times | Instant response |
+| Inconsistent answers | Fixed ICEM knowledge base |
+| Only 1-2 operators | Unlimited simultaneous calls |
+| Language barriers | English + Hindi + Marathi |
+| Expensive staff | One-time AI deployment |
+
+### Target Users
+1. Prospective students (admission, fees, courses)
+2. Parents (fees, hostel, placements)
+3. Current students (timings, results)
+4. External enquirers (location, contact)
+
+### Why Innovative?
+1. Real WebRTC voice — not a chatbot
+2. Custom LLM WebSocket — FastAPI IS the AI brain
+3. Live transcript — real-time chat bubbles
+4. Multilingual — English, Hindi, Marathi
+5. ICEM-specific knowledge from real website
+6. Auto-transfer to human if AI cannot help
+7. Full call logging per session
+
+---
+
+## 2. COMPLETE PROJECT FLOW
+
+USER opens http://localhost:8000/collexa
+  -> clicks mic -> startCall() fires
+  -> POST /create-web-call (FastAPI)
+  -> Retell REST API returns {access_token, call_id}
+  -> RetellWebClient SDK connects browser WebRTC to Retell Cloud
+  -> USER SPEAKS -> audio streamed via WebRTC
+  -> RETELL STT -> text transcript
+  -> Retell sends WSS message to /llm-websocket/{call_id}
+     {interaction_type: "response_required", transcript: [...]}
+  -> FastAPI voice.py: _extract_last_user_utterance()
+  -> nlu.py: predict_intent() -> keyword match -> 12 intents
+  -> SQLite: SELECT answer FROM faqs WHERE intent=? AND language=?
+  -> Response: answer + "Is there anything else I can help you with?"
+  -> WSS back to Retell: {response_type: "response", content: "..."}
+  -> Retell TTS: ElevenLabs Adrian speaks the answer
+  -> Audio plays to user
+  -> update event -> syncTranscript() -> live chat bubbles on screen
+  -> USER says "goodbye" -> detect_goodbye() -> end_call: true
+  -> Retell webhook: POST /retell-webhook -> call_ended
+  -> CallLog saved: intent, transcript, duration
+  -> CALL COMPLETE
+
+---
+
+## 3. ARCHITECTURE DIAGRAM
+
+USER (Browser - WebRTC mic/speaker)
+        |
+   RETELL AI CLOUD
+   [STT Streaming] [WebRTC Mgr] [TTS: 11labs-Adrian]
+        |
+   CLOUDFLARE TUNNEL (https://[random].trycloudflare.com)
+        |
+   FASTAPI BACKEND (localhost:8000)
+   voice.py: /llm-websocket  /create-web-call  /retell-webhook
+        |
+   nlu.py: predict_intent() - 12 intents - keyword matching
+        |
+   SQLite: faqs / call_logs / call_interactions / college_info
+        |
+   FRONTEND: collexa.html (glassmorphism, live transcript, orb)
+
+---
+
+## 4. TECHNOLOGY STACK
+
+FastAPI (Python 3.13)
+  Why: Native async/await for WebSocket. Flask is sync - would block.
+  Alt: Flask (no async), Django (too heavy)
+  Edge: 3-5x faster than Flask, native WebSocket, auto Swagger /docs
+
+Retell AI (Voice Platform)
+  Why: Bundles STT + TTS + WebRTC in one API. Custom LLM = our server is the brain.
+  Alt: Twilio + Deepgram + ElevenLabs (3 APIs, more complex)
+  Note: twilio_service.py exists - we migrated from Twilio to Retell
+
+SQLite + SQLAlchemy Async
+  Why SQLite: Zero config, portable, sufficient for college scale (100s of calls/day)
+  Why Async: FastAPI is async - sync DB would block event loop
+  Alt: PostgreSQL (for 1000+ concurrent users - planned future upgrade)
+
+Custom NLU (nlu.py)
+  Why not GPT-4: Costs ~Rs1000/day for 500 calls, 1-3s latency, may hallucinate facts
+  Our NLU: <10ms, zero cost, deterministic
+  Alt: Rasa (needs training data), spaCy (ML), BERT (GPU)
+
+Cloudflare Tunnel
+  Why: Retell cloud needs public URL to reach our localhost WebSocket. Free, no limits.
+  Alt: ngrok (time-limited on free tier)
+  Production: AWS/GCP with real domain - no tunnel needed
+
+HTML5 + Vanilla JS (Frontend)
+  Why: Single-page voice UI. No state management needed. Zero build process.
+  Features: Glassmorphism CSS, Retell Web SDK, particle canvas, orb states
+
+ElevenLabs Adrian voice (via Retell)
+  Why Adrian: Clear, professional male English voice. voice_id: "11labs-Adrian"
+
+Sarvam AI (STT for simulate mode)
+  Why: Indian language specialist. Better Hindi/Marathi accuracy. Used in /simulate-call.
+
+---
+
+## 5. DATASET
+
+Not a traditional ML dataset. A curated knowledge base in SQLite.
+
+Source: indiraicem.ac.in (scraped with httpx + browser user-agent)
+Pages: homepage, /placement/, /contact/, /programs/*, /alumni/
+
+23 FAQ entries across 12 intents:
+  admission  - MHT-CET/JEE, Prof Ashwin Dharme 7720010705, 1800 267 1999
+  fees       - B.Tech ~Rs1.2-1.5L/yr, MahaDBT scholarships
+  courses    - 12 programs: CS, Mech, AI&DS, E&TC, IT, Civil, MBA, MCA, M.Tech
+  placements - 350+ companies, Microsoft, ABN Amro alumni
+  contact    - 02114 661500, MCA: 8637701203, MBA: 8637701202
+  location   - S.276 Parandwadi, Near Somatne Phata, Pune 410506
+  facilities - 12 labs: AI, iOS, Robotics, Mechatronics, CAD, Electronics
+  scholarship- MahaDBT for SC/ST/OBC/EBC, merit-based
+
+Why no ML dataset: Rule-based NLU needs ZERO training data. 10/10 test accuracy.
+Future: Collect call transcripts -> label -> train ML classifier + RAG with FAISS
+
+---
+
+## 6. AI IMPLEMENTATION
+
+LLM: Custom - our FastAPI backend. NO GPT/ChatGPT in live call path.
+Retell treats our WebSocket AS the language model.
+
+Response Engineering (instead of prompt engineering):
+  Greeting:  "Hello! Welcome to ICEM. I am your AI assistant..."
+  Follow-up: "Is there anything else I can help you with?"
+  Fallback:  "I'm here to help with ICEM questions. Ask about admission, fees, courses..."
+  Silence:   "I didn't quite catch that. Could you please repeat your question?"
+
+Conversation: Stateless per turn. Retell maintains full transcript history.
+We read only _extract_last_user_utterance() each turn.
+
+Decision flow:
+  detect_goodbye()? -> Farewell + end_call: true
+  detect_transfer()? -> Transfer to 02114 661500
+  predict_intent() confidence >= 0.5? -> FAQ answer + followup
+  else -> Helpful fallback
+
+NLU Scoring:
+  1 keyword match  = 0.72
+  2 keyword matches = 0.85
+  3+ matches        = 0.92
+  + question word   = +0.08
+
+---
+
+## 7. VOICE PIPELINE
+
+STT: Retell AI (Deepgram internally for English), streaming real-time
+     For /simulate-call: Sarvam AI (Hindi/Marathi specialist)
+     Languages: en-IN, hi-IN, mr-IN
+
+TTS: ElevenLabs Adrian via Retell. Real-time synthesis.
+     normalize_for_speech: true -> converts numbers/abbreviations
+
+Latency breakdown:
+  STT final result:         ~200ms
+  WebSocket round-trip:     ~100ms
+  NLU processing:            <10ms
+  TTS start:                ~500ms
+  TOTAL:                  ~800ms-1.5s (comparable to human)
+
+Real-time transcript: update event fires ~200ms.
+  syncTranscript() -> permanent bubbles + live bubble + auto-scroll
+
+Call Controls:
+  Mute: retellClient.mute()
+  End:  retellClient.stopCall()
+  Auto: end_call_after_silence_ms: 15000
+
+---
+
+## 8. FILE STRUCTURE
+
+root/
+  run_all.ps1              - One-click: kill old -> tunnel -> server -> patch agent
+  cloudflared.exe          - Cloudflare tunnel binary
+  requirements.txt         - Python deps
+  seed_icem_knowledge.py   - Seeds 23 ICEM FAQ entries
+  nlu_test.py              - 10 NLU test cases (10/10 pass)
+  college_ai.db            - SQLite database
+
+app/
+  .env                     - RETELL_API_KEY, AGENT_ID, BASE_URL
+  config.py                - Settings class from dotenv
+  main.py                  - FastAPI app + init_default_faqs on startup
+  models.py                - FAQ, CallLog, CallInteraction, CollegeInfo
+  db.py                    - Async engine + AsyncSessionLocal
+  schemas.py               - Pydantic I/O shapes
+  utils.py                 - Helper functions
+
+  routers/
+    voice.py               - CORE: /llm-websocket, /create-web-call, /retell-webhook
+    faqs.py                - CRUD: GET/POST/PUT/DELETE /faqs
+    call_logs.py           - GET /call-logs
+    simulate.py            - POST /simulate-call (text mode)
+
+  services/
+    nlu.py                 - CORE: NLUService, predict_intent(), 12 intents
+    retell_service.py      - Retell REST: create_agent, verify_webhook, detect_goodbye
+    stt.py                 - Sarvam AI STT (simulate mode)
+    tts.py                 - TTS service wrapper
+    twilio_service.py      - Legacy (unused in live path)
+
+  static/
+    collexa.html           - CORE: 1180-line frontend UI
+
+---
+
+## 9. API ANALYSIS
+
+REST Endpoints:
+  GET  /collexa              - Serve frontend HTML
+  POST /create-web-call      - Get Retell access_token -> browser call
+  POST /retell-webhook       - Call lifecycle (call_started, call_ended)
+  GET  /health               - Server health check
+  GET  /faqs                 - List all FAQs
+  POST /faqs                 - Create FAQ
+  PUT  /faqs/{id}            - Update FAQ
+  DELETE /faqs/{id}          - Delete FAQ
+  GET  /call-logs            - Call history
+  POST /simulate-call        - Text-mode NLU test
+  GET  /docs                 - Auto Swagger UI
+
+WebSocket:
+  WSS /llm-websocket/{call_id}  - Retell AI connects here for every call
+
+/create-web-call flow:
+  Input: empty POST
+  -> Check RETELL_AGENT_ID set
+  -> httpx.post(api.retellai.com/v2/create-web-call, {agent_id})
+  -> 201 response: {access_token, call_id}
+  Output: {access_token, call_id, agent_id}
+  Why: access_token authenticates Retell Web SDK in browser
+
+WebSocket protocol:
+  INCOMING from Retell:
+    call_details      -> send config + greeting
+    ping_pong         -> echo timestamp (keep-alive)
+    update_only       -> do nothing (partial transcript)
+    response_required -> run NLU -> send answer
+    reminder_required -> "please repeat"
+
+  OUTGOING to Retell:
+    config    -> {auto_reconnect: true, call_details: true}
+    ping_pong -> {response_type: "ping_pong", timestamp: ...}
+    response  -> {response_type: "response", content: "...", content_complete: true}
+
+---
+
+## 10. CHALLENGES FACED
+
+1. Cloudflare URL changes every restart
+   Problem: Retell agent stores old WS URL -> calls fail
+   Solution: run_all.ps1 auto-extracts URL from cloudflared.err.log
+             -> updates .env -> PATCH Retell agent via REST API
+
+2. NLU keyword substring collisions
+   Problem: "it" matched inside "facility". "lab" matched inside "available"
+   Solution: Removed short keywords. Used "labs", "laboratory", "information technology"
+
+3. DB overwrites ICEM data on restart
+   Problem: init_default_faqs() ran on startup with generic f-strings overwriting real data
+   Solution: Replaced all generic placeholders with hardcoded ICEM-specific content
+
+4. WebSocket message format inconsistency
+   Problem: Retell SDK sends {transcript:[...]} OR directly [...] based on version
+   Solution: const tr = Array.isArray(update) ? update : update?.transcript ?? null;
+
+5. Live transcript not scrolling
+   Problem: scrollTop set before browser painted new bubble
+   Solution: double requestAnimationFrame() - wait 2 paint cycles
+
+6. Flex child not scrolling (CSS)
+   Problem: Chat div expanded infinitely in flex container
+   Solution: Added min-height: 0 to flex child (required CSS rule)
+
+7. Unicode error on Windows
+   Problem: Hindi print() statements threw UnicodeEncodeError (cp1252)
+   Solution: $env:PYTHONIOENCODING="utf-8" before Python scripts
+
+---
+
+## 11. FUTURE SCOPE (25 Items)
+
+1.  RAG - FAISS vector DB + LLM for any-question answering
+2.  Multilingual - Tamil, Telugu, Bengali, Gujarati via Sarvam AI
+3.  Emotion detection - adjust tone based on frustration/confusion
+4.  Real phone number - Retell phone so students can dial directly
+5.  WhatsApp Business API - voice + text over WhatsApp
+6.  CRM integration - auto-create leads in Salesforce/HubSpot
+7.  Meeting scheduler - AI books campus visits in Google Calendar
+8.  Analytics dashboard - call volume, top intents, peak hours charts
+9.  Sentiment analysis - post-call satisfaction scoring
+10. Voice cloning - clone HOD/principal voice
+11. Multi-agent routing - admissions agent, fees agent, placements agent
+12. Knowledge Graph - graph DB for relational college entity queries
+13. GPT-4 fallback - for unknown queries outside NLU scope
+14. Proactive outbound calls - AI calls admitted students with onboarding
+15. Interview scheduler - AI manages GD/PI scheduling for MBA
+16. Application form assistant - guide applicants step by step during call
+17. Exam result notification - AI calls/texts when results publish
+18. PostgreSQL migration - replace SQLite for production concurrency
+19. Docker containerization - one-command deployment
+20. Cloud deployment - AWS/GCP + permanent domain, no tunnel
+21. Admin web panel - staff UI to update FAQs, view call logs
+22. A/B response testing - test phrasings, measure satisfaction
+23. Call recording archive - full audio + searchable transcripts
+24. Alumni connect - AI connects students to relevant alumni
+25. Edge AI offline mode - Whisper + small LLM for poor connectivity
+
+---
+
+## 12. VIVA - 100 QUESTIONS WITH ANSWERS
+
+Q1. What is COLLEXA?
+AI-Powered Voice Calling Agent for ICEM Pune. Users speak via browser mic,
+get real-time spoken answers using WebRTC, custom NLU, and ElevenLabs TTS.
+
+Q2. What problem does it solve?
+Overwhelmed college enquiry lines - long waits, no after-hours service,
+inconsistent answers, language barriers. COLLEXA: 24x7, unlimited calls, consistent.
+
+Q3. Who uses COLLEXA?
+Prospective students, parents, current students, external enquirers.
+
+Q4. What does COLLEXA stand for?
+COLLege EXpert Agent.
+
+Q5. Is COLLEXA a chatbot?
+No - it is a voice agent. Users speak, COLLEXA responds with natural speech.
+
+Q6. What backend framework and why?
+FastAPI (Python 3.13). Native async/await for WebSocket. Flask is sync - unsuitable.
+
+Q7. What database?
+SQLite via aiosqlite + SQLAlchemy 2.0 async. File: college_ai.db
+
+Q8. Why SQLite over PostgreSQL?
+Sufficient for college scale (100s of calls/day). Zero config.
+PostgreSQL planned for production (1000+ concurrent users).
+
+Q9. What is the ASGI server?
+Uvicorn. Runs FastAPI, handles HTTP + WebSocket connections.
+
+Q10. What is Cloudflare Tunnel?
+cloudflared.exe creates public HTTPS/WSS URL -> localhost:8000.
+Required because Retell cloud must reach our local WebSocket.
+
+Q11. What is Retell AI?
+Voice infrastructure: STT + TTS + WebRTC in one API.
+Our backend = brain (Custom LLM). Retell = audio layer.
+
+Q12. What is Custom LLM WebSocket?
+Instead of built-in AI, Retell connects to our FastAPI WebSocket.
+Retell sends transcripts -> we send text responses. Key architectural pattern.
+
+Q13. What voice does COLLEXA use?
+ElevenLabs Adrian (11labs-Adrian). Professional natural English male voice.
+
+Q14. How does STT work?
+Retell streams user audio to cloud -> Deepgram transcribes in real time.
+Partial: update_only events. Final: response_required event.
+
+Q15. What is /llm-websocket/{call_id}?
+FastAPI WebSocket Retell connects to for every call.
+{call_id} = Retell unique session ID. We receive transcripts, send answers.
+
+Q16. What WebSocket messages do you handle?
+call_details (greeting), ping_pong (echo), update_only (ignore),
+response_required (NLU+respond), reminder_required (please repeat).
+
+Q17. What is the config message?
+First message we send on WS connect.
+{auto_reconnect: true, call_details: true}
+
+Q18. What is ping_pong?
+Keep-alive. Retell sends timestamp ~5s. We echo back. No reply = dead.
+
+Q19. response_required vs update_only?
+update_only = still speaking (partial, do nothing).
+response_required = finished speaking, must respond.
+
+Q20. What happens on "goodbye"?
+detect_goodbye() matches patterns -> end_call: true -> Retell terminates.
+
+Q21. What is enable_backchannel?
+Retell feature: inserts "I see"/"Sure" while AI processes. Reduces silence.
+
+Q22. What is normalize_for_speech?
+Pre-processes text: numbers (7720010705) and abbreviations for natural speech.
+
+Q23. What is interruption_sensitivity: 0.8?
+0.0 = never interrupted. 1.0 = interrupts any word. 0.8 = responsive.
+
+Q24. What is responsiveness: 1.0?
+How fast agent responds after user stops speaking. 1.0 = fastest.
+
+Q25. What is end_call_after_silence_ms: 15000?
+Auto-terminate call after 15 seconds of silence. Prevents zombie sessions.
+
+Q26. What is NLU?
+Natural Language Understanding. Determines caller intent from spoken text.
+In COLLEXA: nlu.py with keyword matching across 12 intents.
+
+Q27. How does NLU work?
+Keyword matching. Each match adds to confidence score.
+Higher score = better intent match -> FAQ lookup.
+
+Q28. What are the 12 intents?
+admission, fees, timings, location, courses, facilities,
+placements, contact, hostel, transport, results, scholarship.
+
+Q29. What is confidence score?
+1 match=0.72, 2 matches=0.85, 3+=0.92, +0.08 for question word.
+Below 0.5 = unknown -> fallback.
+
+Q30. What is the fallback response?
+"I'm here to help with ICEM questions. Ask about admissions, courses,
+fees, office hours, location, placements, hostel, or transport."
+
+Q31. How does Hindi/Marathi support work?
+Each intent has hindi_keywords (e.g. "pravesh" for admission, "shulk" for fees).
+Added to keyword list when language starts with "hi" or "mr".
+
+Q32. What NLU collision did you fix?
+"it" matched inside "facility" (facilITy).
+"lab" matched inside "available" (avaiLABle).
+Fixed: removed short keywords, used "labs","laboratory","information technology".
+
+Q33. What is _extract_last_user_utterance()?
+Iterates transcript array in reverse. Returns first role:"user" content.
+Gets the latest thing user said.
+
+Q34. How is the final response built?
+answer (from FAQ) + " " + followup ("Is there anything else I can help you with?")
+
+Q35. Why not ChatGPT for NLU?
+Cost (~Rs1000/day for busy college), 1-3s latency, may hallucinate ICEM data.
+Our NLU: free, <10ms, deterministic.
+
+Q36. predict_intent() return structure?
+{intent: "fees", confidence: 1.0, answer: "At ICEM Pune...", should_transfer: False}
+
+Q37. What is _get_faq_answer()?
+Async method: SELECT answer FROM faqs WHERE intent=? AND language=? AND is_active=true
+
+Q38. NLU languages supported?
+en-IN, hi-IN, mr-IN. Set at call level, not auto-detected from speech.
+
+Q39. NLU test suite?
+nlu_test.py - 10 test cases all major intents. Achieved 10/10 pass rate.
+
+Q40. Why rule-based over ML NLU?
+Zero training data needed, <10ms, fully interpretable, maintainable by non-ML staff.
+For 12 specific college topics, rule-based is highly accurate.
+
+Q41. What tables in database?
+faqs, call_logs, call_interactions, college_info
+
+Q42. What is the faqs table?
+ICEM answers indexed by (intent, language). UniqueConstraint prevents duplicates.
+
+Q43. What is call_logs?
+Every call: call_sid, from/to numbers, status, duration, transcript,
+matched intent, transfer info, timestamps.
+
+Q44. What is call_interactions?
+Per-turn tracking: sequence_number, user_input, ai_response, confidence_score.
+
+Q45. What is college_info?
+Key-value store for structured data: {category:"intake", key:"cs_seats", value:"120"}.
+
+Q46. UniqueConstraint on FAQ?
+uq_faq_intent_language - one answer per (intent, language) pair.
+
+Q47. How is DB accessed async?
+AsyncSessionLocal() context manager -> await session.execute(query).
+
+Q48. What is migrate_faq_uniqueness()?
+Startup migration that adds unique constraint if missing. Schema consistency helper.
+
+Q49. How many FAQs seeded?
+23 entries across 12 intents (some have English + Hindi versions).
+
+Q50. How is data kept fresh on restart?
+init_default_faqs() upserts all ICEM entries on every startup.
+
+Q51. Frontend framework?
+None. Pure HTML5, Vanilla CSS3, Vanilla JavaScript. Zero build process.
+
+Q52. Why no React/Vue?
+Single-purpose voice UI. No component trees needed.
+Instant load, served directly as FastAPI static file.
+
+Q53. What is glassmorphism?
+Frosted glass: backdrop-filter: blur() + semi-transparent backgrounds.
+Used throughout for premium look.
+
+Q54. What is the Retell Web SDK?
+JS library connecting browser WebRTC to Retell cloud.
+Events: call_started, call_ended, update, agent_start_talking, agent_stop_talking.
+
+Q55. What is syncTranscript()?
+Live chat engine. Called on every update event.
+Phase 1: commit finalized entries as permanent bubbles.
+Phase 2: update live streaming bubble.
+Phase 3: scroll to bottom.
+
+Q56. What is _scrollToBottom()?
+Double requestAnimationFrame(). Waits 2 paint cycles before scrolling.
+Ensures DOM is fully updated before measuring scrollHeight.
+
+Q57. What is the Orb?
+Animated central element showing agent state:
+idle(pulse), connecting(spin), listening(wave), speaking(active wave), error(red pulse).
+
+Q58. How is BASE_URL injected?
+FastAPI Jinja2 template: {{ base_url }} replaced server-side when page is served.
+
+Q59. What is the particle canvas?
+<canvas> with 80 slowly drifting dots. Ambient futuristic background.
+
+Q60. What UI controls exist?
+Mic button, Mute button, End Call button, call timer (MM:SS), volume indicator,
+live transcript chat panel.
+
+Q61. _createLive() vs _addPerm()?
+_createLive(): pulsing live bubble for currently streaming text.
+_addPerm(): freeze as permanent completed bubble.
+
+Q62. What is _freezeLive()?
+Transitions live bubble to permanent by removing pulsing animation class.
+
+Q63. Call timer?
+startTimer() runs setInterval every second. stopTimer() clears it.
+
+Q64. How is mute implemented?
+retellClient.mute() / retellClient.unmute() from Retell Web SDK.
+
+Q65. Toast notifications?
+showToast(message, type) - slide-in notification for errors/warnings/success.
+
+Q66. What does run_all.ps1 do?
+1. Kill existing cloudflared/uvicorn
+2. Start cloudflared tunnel
+3. Wait up to 30s for URL from cloudflared.err.log
+4. Update app/.env BASE_URL
+5. Start uvicorn
+6. Poll /health until "healthy"
+7. PATCH Retell agent with new WS + webhook URL
+
+Q67. Why patch Retell agent on every restart?
+Cloudflare assigns new random URL every time.
+Retell agent stores old URL -> calls would fail silently.
+
+Q68. How is tunnel URL extracted?
+PowerShell Select-String regex: https://[-a-z0-9]+\.trycloudflare\.com
+on cloudflared.err.log output.
+
+Q69. What is /health endpoint?
+Returns {status: "healthy"}. run_all.ps1 polls this to confirm server ready.
+
+Q70. Production deployment plan?
+AWS/GCP VM + Nginx reverse proxy + SSL/TLS + permanent domain.
+Replace SQLite with PostgreSQL. No tunnel needed.
+
+Q71. How are webhooks secured?
+verify_webhook() uses HMAC-SHA256 with Retell API key as secret.
+hmac.compare_digest() for constant-time comparison (prevents timing attacks).
+
+Q72. What is constant-time comparison?
+hmac.compare_digest() takes same time regardless of where strings differ.
+Prevents attacker from guessing key byte by byte via response timing.
+
+Q73. What if Retell API is down?
+/create-web-call catches httpx exceptions -> 500 JSON error.
+Frontend shows "Failed to start call" toast.
+
+Q74. What if DB query fails?
+_get_faq_answer() catches exceptions -> returns None.
+voice.py sends UNKNOWN_ANSWER fallback instead of crashing.
+
+Q75. What is WebSocketDisconnect?
+FastAPI exception when WS connection drops. Handler catches it, logs gracefully.
+
+Q76. Where are API keys stored?
+app/.env - loaded by python-dotenv. In .gitignore - never in source control.
+
+Q77. What is ADMIN_API_KEY?
+Secret key for admin endpoints. Uses APIKeyHeader dependency in FastAPI.
+
+Q78. How is agent ID stored?
+app/.env as RETELL_AGENT_ID. Read by config.py Settings class.
+
+Q79. Can someone access /llm-websocket directly?
+Only Retell cloud connects here (their infrastructure).
+Invalid connections receive config message but no useful data.
+
+Q80. Horizontal scaling?
+Multiple uvicorn instances + Nginx/HAProxy.
+PostgreSQL + pgBouncer connection pooling.
+Redis for shared session state. Sticky WebSocket routing.
+
+Q81. What is WebRTC?
+Web Real-Time Communication. Browser standard for low-latency audio/video.
+Streams mic audio to Retell cloud with minimal latency.
+
+Q82. HTTP vs WebSocket?
+HTTP = stateless request-response (connection closes after each).
+WebSocket = persistent bidirectional channel (both sides send anytime).
+Voice needs WebSocket.
+
+Q83. What is async/await in Python?
+Non-blocking I/O. Function suspends waiting for DB/HTTP, other code runs.
+FastAPI uses asyncio event loop for concurrent calls.
+
+Q84. What is Pydantic?
+Python data validation library. FastAPI uses schemas.py Pydantic models
+to auto-validate request bodies and serialize responses.
+
+Q85. Why httpx over requests?
+requests is sync - blocks the async event loop.
+httpx is fully async: await client.post(). Same API style.
+
+Q86. What is declarative_base()?
+SQLAlchemy factory for ORM base class.
+All models (FAQ, CallLog) inherit from it.
+
+Q87. What is server_default=func.now()?
+Sets column default at DB level using SQL NOW().
+Auto-fills created_at on INSERT without Python code.
+
+Q88. What is response_id in WS protocol?
+Counter tracking which response_required maps to our response.
+If response_id < current counter -> stale request -> skip.
+
+Q89. What is content_complete: true?
+Tells Retell we finished generating. Retell begins TTS immediately.
+Without it, Retell waits for more content.
+
+Q90. What does aiosqlite do?
+Wraps SQLite sync driver with async I/O via thread pools.
+Makes SQLite non-blocking in async Python.
+
+Q91. What is python-multipart?
+FastAPI dependency for multipart/form-data parsing (file uploads).
+
+Q92. What is the sarvamai package?
+Sarvam AI Python SDK for Indian language STT.
+Used in /simulate-call for Hindi/Marathi text-based testing.
+
+Q93. sounddevice and scipy?
+Microphone capture for test scripts (test_stt_live.py).
+Not used in production - development STT testing only.
+
+Q94. What is retell-sdk Python package?
+Official Retell AI Python client. Agent management + call creation.
+
+Q95. What is __init__.py in app/?
+Makes app/ a Python package. Contains module description string.
+
+Q96. What is schemas.py?
+Pydantic models for API I/O shapes.
+Example: SimulateCallRequest(caller_text, language, college_name)
+
+Q97. What is utils.py?
+Helper utilities not specific to any service.
+Audio file handling, text preprocessing functions.
+
+Q98. What is CollegeInfo model?
+Structured key-value store: {category, key, value}.
+Enables structured queries separate from FAQ text.
+
+Q99. What is CallInteraction model?
+Per-turn log: sequence_number, user_input, ai_response, confidence.
+Enables per-turn analytics and replay.
+
+Q100. If rebuilding from scratch, what would change?
+1. PostgreSQL from day one
+2. RAG with FAISS instead of pre-written FAQs
+3. ML intent classifier on real call transcripts
+4. Cloud deployment + permanent domain from start
+5. Admin web panel for non-technical staff

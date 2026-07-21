@@ -1,0 +1,29 @@
+services:
+  - type: web
+    name: icem-ai-calling-agent
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: DATABASE_URL
+        value: sqlite+aiosqlite:///./college_ai.db
+      - key: DEBUG
+        value: "False"
+      - key: RETELL_API_KEY
+        sync: false
+      - key: RETELL_AGENT_ID
+        sync: false
+      - key: SARVAM_API_KEY
+        sync: false
+      - key: BASE_URL
+        sync: false
+      - key: ADMIN_API_KEY
+        sync: false
+      - key: COLLEGE_NAME
+        value: Indira College of Engineering and Management
+      - key: COLLEGE_PHONE
+        value: "+917559263485"
+      - key: OFFICE_HOURS
+        value: "9 AM to 5 PM, Monday to Saturday"
+      - key: DEFAULT_LANGUAGE
+        value: en-IN
